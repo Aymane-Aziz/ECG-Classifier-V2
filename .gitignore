@@ -1,0 +1,8 @@
+/.venv/
+/.vibe-wise/
+/data/
+/mlruns/
+/.vibe-wise/
+__pycache__/
+*.py[cod]
+.pytest_cache/
