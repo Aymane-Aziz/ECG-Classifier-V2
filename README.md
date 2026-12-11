@@ -16,3 +16,14 @@ $env:PYTHONPATH = 'src'
 ```
 
 The command downloads the database to `data/raw/mitdb/`, prints record 100 metadata, and saves the first ten seconds of the configured lead with reference annotation symbols to `reports/figures/record_100_mlii.png`. Omit `--download` to use the local files.
+
+## Day 2 inventory
+
+After downloading the database, run from the repository root in PowerShell.
+
+```powershell
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -m ecg.data.inventory
+```
+
+The command regenerates `reports/record_inventory.csv`. `lead_index` is zero-based and is blank when the lead configured in `configs/data.yaml` is missing. Each `count_` column refers to a raw WFDB annotation symbol, including symbols for events such as rhythm changes.
