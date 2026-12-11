@@ -44,3 +44,17 @@ After building the dataset, generate `reports/figures/ds1_beat_overlays.png` fro
 ```powershell
 .\.venv\Scripts\python.exe -m ecg.data.plot_beat_overlays
 ```
+
+## Day 4 splits
+
+Validation uses four DS1 recordings selected before training. Records 205 and 124 add F beats, 207 adds S and V beats, and 223 contributes to all three classes. They total 8,739 beats (17.13% of DS1). Training uses the other DS1 recordings, including 208, which contains 372 of DS1's 414 F beats.
+
+The published benchmark keeps 201 in training and 202 in DS2. [PhysioNet confirms that they are recordings from the same patient](https://physionet.org/content/mitdb/1.0.0/#usage-notes). For the final evaluation, report the full DS2 benchmark and a subject-disjoint sensitivity result using the same trained model's predictions with record 202 removed. Report the test beat counts alongside both scores.
+
+To generate `reports/split_class_counts.csv` and run the split checks from PowerShell:
+
+```powershell
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -m ecg.data.split
+.\.venv\Scripts\python.exe -m pytest -q
+```

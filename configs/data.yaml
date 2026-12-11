@@ -51,3 +51,18 @@ splits:
     '212', '213', '214', '219', '221', '222', '228', '231', '232', '233', '234',
   ]
   excluded: ['102', '104', '107', '217']  # Records containing paced beats
+  # Frozen before training. 223 supplies S/V/F, 205 and 124 add F, and 207 adds S/V.
+  # Together: 8,739 beats (17.13% of DS1), with the F-rich record 208 in training.
+  validation: ['124', '205', '207', '223']
+
+# Use each record ID as its local subject key except where PhysioNet links records.
+# https://physionet.org/content/mitdb/1.0.0/#usage-notes
+record_to_patient:
+  '201': '201'
+  '202': '201'
+
+# The published benchmark keeps this overlap. The sensitivity test drops 202.
+benchmark_patient_overlaps:
+  '201':
+    train: ['201']
+    test: ['202']
