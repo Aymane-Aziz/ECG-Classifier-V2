@@ -1,6 +1,10 @@
 raw_dir: data/raw/mitdb
 lead: MLII
 
+segmentation:
+  pre_samples: 90
+  post_samples: 110  # Includes the annotation sample
+
 # Published MIT-BIH five-class research mapping (Farag 2023, Table 1).
 # https://www.mdpi.com/1424-8220/23/3/1365
 # Escape beats e and j map to N here. WFDB bxb can group them differently
