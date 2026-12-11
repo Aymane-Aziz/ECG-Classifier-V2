@@ -58,3 +58,20 @@ $env:PYTHONPATH = 'src'
 .\.venv\Scripts\python.exe -m ecg.data.split
 .\.venv\Scripts\python.exe -m pytest -q
 ```
+
+## Day 5 leakage experiment
+
+After building the beat dataset, run the experiment from PowerShell:
+
+```powershell
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -m ecg.leakage_experiment
+```
+
+The experiment uses DS1 and the fixed Random Forest in `configs/leakage.yaml`.
+It runs five-fold cross-validation with three beat-level split seeds and one
+deterministic patient-grouped split. Each pooled score uses one held-out
+prediction per beat and macro-F1 gives equal weight to all five classes.
+`reports/leakage_results.csv` includes fold and pooled scores, per-class
+precision, recall, F1 and support, and fold-level patient overlap and training
+support. The pre-run hypothesis is in `docs/experiment_log.md`.

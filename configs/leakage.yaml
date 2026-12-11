@@ -1,0 +1,7 @@
+folds: 5
+random_split_seeds: [17, 42, 71]
+forest:
+  n_estimators: 100
+  class_weight: balanced_subsample
+  random_state: 42
+  n_jobs: -1
