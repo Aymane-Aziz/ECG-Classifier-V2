@@ -75,3 +75,15 @@ prediction per beat and macro-F1 gives equal weight to all five classes.
 `reports/leakage_results.csv` includes fold and pooled scores, per-class
 precision, recall, F1 and support, and fold-level patient overlap and training
 support. The pre-run hypothesis is in `docs/experiment_log.md`.
+
+## Leakage
+
+On DS1, the same Random Forest scored **0.684 macro-F1** with random beat splits and **0.302** with patient-level folds. The random split exposes the model to other beats from the patients it is evaluated on. F recall fell from **64.73% to 0%** when holding out whole patients, even though accuracy was still 90.09%. [Full experiment write-up](docs/experiment_log.md)
+
+![Pooled recall by class for the random beat and patient-level splits](reports/figures/leakage_per_class_recall.png)
+
+Regenerate the chart from the saved results after setting `PYTHONPATH` as above.
+
+```powershell
+.\.venv\Scripts\python.exe -m ecg.plot_leakage_recall
+```

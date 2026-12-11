@@ -18,3 +18,11 @@ The observed macro-F1 gap was 0.3818. F had the largest recall drop.
 The grouped fold that held out record `208` had 37 F beats for training
 and correctly classified 0 of its 377 held-out F beats.
 All fold-level results are in [leakage_results.csv](../reports/leakage_results.csv).
+
+## Day 6 leakage analysis
+
+We predicted macro-F1 of 0.80 for the random beat split and 0.55 for the patient-level split, with F recall dropping the most. Using the same fixed Random Forest on 51,008 beats from 22 DS1 records, we measured macro-F1 of 0.684 across three random-split runs and 0.302 with patient-level folds, a gap of 0.382 versus the predicted 0.250. Accuracy fell by 8.20 percentage points, from 98.30% to 90.09%, and nearly 90% of the beats were N. The random split allows the model to train on beats from patients it will also see during evaluation, so it can use patient-specific ECG patterns that may differ in unseen patients. As predicted, F recall dropped the most, from 64.73% to zero, and S recall also fell from 54.20% to zero. Record `208` supplied 372 of the 414 F beats, so the fold holding it out had only 37 F beats to train on and correctly classified none of its 377 held-out F beats. That concentration, along with just eight Q beats in all of DS1, makes rare-class recall sensitive to which patients are sampled.
+
+![Grouped bars showing pooled recall and beat counts for all five DS1 classes](../reports/figures/leakage_per_class_recall.png)
+
+For each run and class, pooled recall divides the total correctly classified held-out beats by the total actual beats of that class across all five folds. The random-split bars average those pooled recalls across three seeds.
