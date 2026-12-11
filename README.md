@@ -38,3 +38,9 @@ $env:PYTHONPATH = 'src'
 ```
 
 `data/processed/beats.npz` stores the waveform windows and their aligned record IDs, original annotation sample indices, raw symbols, and class labels. `data/processed/beats_metadata.json` records the build settings, per-record counts, skipped annotations, boundary drops, and the SHA-256 of the matching archive.
+
+After building the dataset, generate `reports/figures/ds1_beat_overlays.png` from DS1 with:
+
+```powershell
+.\.venv\Scripts\python.exe -m ecg.data.plot_beat_overlays
+```
