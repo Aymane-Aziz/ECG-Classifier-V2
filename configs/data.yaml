@@ -1,2 +1,35 @@
 raw_dir: data/raw/mitdb
 lead: MLII
+
+# Published MIT-BIH five-class research mapping (Farag 2023, Table 1).
+# https://www.mdpi.com/1424-8220/23/3/1365
+# Escape beats e and j map to N here. WFDB bxb can group them differently
+# depending on reporting mode: https://physionet.org/content/wfdb/10.6.2/app/bxb.c
+symbol_to_aami:
+  'N': 'N'
+  'L': 'N'
+  'R': 'N'
+  'e': 'N'
+  'j': 'N'
+  'A': 'S'
+  'a': 'S'
+  'J': 'S'
+  'S': 'S'
+  'V': 'V'
+  'E': 'V'
+  'F': 'F'
+  '/': 'Q'
+  'f': 'Q'
+  'Q': 'Q'
+
+# Non-beat annotation symbols observed in the MIT-BIH inventory.
+# https://physionet.org/physiotools/wpg/wpg_36.htm
+non_beat_symbols:
+  - '+'  # Rhythm change
+  - '"'  # Comment
+  - '~'  # Signal quality change
+  - '|'  # QRS-like artifact
+  - 'x'  # Blocked atrial premature beat (non-conducted P wave)
+  - '['  # Start of ventricular flutter or fibrillation
+  - '!'  # Ventricular flutter wave
+  - ']'  # End of ventricular flutter or fibrillation
