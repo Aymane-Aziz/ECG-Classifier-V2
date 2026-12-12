@@ -23,3 +23,11 @@ def test_whole_window_statistics_for_symmetric_and_flat_beats():
     np.testing.assert_allclose(features["morph_kurtosis"], [-1.5, 0.0])
     np.testing.assert_allclose(features["morph_energy"], [2.0, 0.03])
     np.testing.assert_allclose(features["morph_abs_area"], [0.5, 0.1])
+
+
+def test_width_counts_samples_strictly_above_half_amplitude_for_either_polarity():
+    beat = np.array([0.0, 1.0, 2.0, 1.5, -1.2, 0.0])
+    beats = np.stack([beat, -beat, np.zeros_like(beat)])
+    features = compute_morphology_features(beats, anchor_index=2, sampling_rate_hz=360)
+
+    np.testing.assert_array_equal(features["morph_width_samples"], [3, 3, 0])

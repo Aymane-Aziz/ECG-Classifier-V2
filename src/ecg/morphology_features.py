@@ -21,6 +21,10 @@ def compute_morphology_features(
 
     maximum = np.max(beats, axis=1)
     minimum = np.min(beats, axis=1)
+    r_amplitude = beats[:, anchor_index]
+    absolute_voltage = np.abs(beats)
+    half_amplitude = 0.5 * np.abs(r_amplitude)
+    width_samples = np.count_nonzero(absolute_voltage > half_amplitude[:, None], axis=1)
     mean = np.mean(beats, axis=1, dtype=np.float64)
     flat = maximum == minimum
     std = np.where(flat, 0.0, np.std(beats, axis=1, dtype=np.float64))
@@ -36,11 +40,12 @@ def compute_morphology_features(
         "morph_max": maximum,
         "morph_min": minimum,
         "morph_peak_to_peak": maximum - minimum,
-        "morph_r_amplitude": beats[:, anchor_index],
+        "morph_r_amplitude": r_amplitude,
         "morph_mean": mean,
         "morph_std": std,
         "morph_skewness": skewness,
         "morph_kurtosis": kurtosis,
         "morph_energy": np.sum(np.square(beats), axis=1),
-        "morph_abs_area": np.trapezoid(np.abs(beats), dx=1.0 / sampling_rate_hz, axis=1),
+        "morph_abs_area": np.trapezoid(absolute_voltage, dx=1.0 / sampling_rate_hz, axis=1),
+        "morph_width_samples": width_samples,
     })
