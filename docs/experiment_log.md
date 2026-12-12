@@ -41,3 +41,23 @@ The tuning objective is macro-F1 over `N`, `S`, `V`, and `F`. Training, predicti
 The tuning report gives Q its own section with precision, recall, F1, actual and predicted counts, and the counts of confusions in both directions. It records Q recall as unavailable when the fold contains zero actual Q beats.
 
 The [Week 1 leakage results](../reports/leakage_results.csv), [fixed-split baselines](../reports/baseline-logs.json), and [original grouped-CV results](../reports/baseline-cv.json) used macro-F1 over all five classes. The [four-class grouped-CV report](../reports/baseline-cv-tuning.json) applies the new score to the existing held-out predictions. Model selection will use the mean score across the grouped folds.
+
+## Week 2 Day 5 hypotheses recorded before tuning
+
+- **Model ranking.** With all feature groups, I expect HistGradientBoosting to lead logistic regression, followed by Random Forest, based on the order of their mean four-class macro-F1 scores before tuning.
+- **Hardest class.** Of the four scored classes, I expect F to have the lowest pooled recall. Record `208` contributes 372 of the 384 training F beats, so holding it out leaves very few F examples for fitting.
+- **Feature comparison.** For the later ablation, I expect RR-only to trail morphology plus wavelets by roughly 0.05 mean macro-F1 because waveform shape can help distinguish classes with overlapping RR intervals. I expect RR features to be especially helpful for S when added to the shape features.
+
+## Week 2 Day 5 grid search
+
+The search evaluated 15 settings across the same five patient-grouped training folds as the baseline. It ranked settings by mean macro-F1 over N, S, V, and F. All five labels, including Q, remained in training.
+
+| Model | Best parameters | Default mean macro-F1 | Tuned mean macro-F1 ± fold SD |
+| --- | --- | ---: | ---: |
+| Logistic regression | `C=10` | 0.4462 | 0.4492 ± 0.0837 |
+| Random Forest | `max_depth=12`, `min_samples_leaf=5` | 0.4293 | 0.4818 ± 0.0962 |
+| HistGradientBoosting | `learning_rate=0.05`, `max_depth=4`, `max_iter=200` | 0.4642 | 0.4829 ± 0.0958 |
+
+HistGradientBoosting came first as expected, and Random Forest moved ahead of logistic regression. The two tree models were only about 0.001 apart, much smaller than their fold-to-fold variation. The hardest-class and feature-group hypotheses will be checked with the selected settings during the ablation.
+
+The [candidate report](../reports/baseline/grid-search.csv) contains all 75 fold scores. To regenerate it, run `python -m ecg.classical_tuning` with `src` on `PYTHONPATH` after building the feature table.

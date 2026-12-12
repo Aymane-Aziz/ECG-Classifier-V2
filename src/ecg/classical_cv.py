@@ -59,18 +59,26 @@ def summarize_cv_scores(y, predictions, labels, fold_metrics):
     }
 
 
-def main() -> None:
-    root = PROJECT_ROOT
-    config = yaml.safe_load((root / "configs" / "data.yaml").read_text(encoding="utf-8"))
+def load_grouped_training_data() -> tuple[pd.DataFrame, pd.Series, list[str]]:
+    config_path = PROJECT_ROOT / "configs" / "data.yaml"
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     labels = list(dict.fromkeys(config["symbol_to_aami"].values()))
-    processed = root / "data" / "processed"
     train = pd.read_parquet(
-        processed / "features.parquet", engine="pyarrow", filters=[("split", "==", "train")]
+        PROJECT_ROOT / "data" / "processed" / "features.parquet",
+        engine="pyarrow",
+        filters=[("split", "==", "train")],
     ).reset_index(drop=True)
     if set(train["record_id"]) != set(record_splits(config)["train"]):
         raise ValueError("Feature table training records differ from the configured training split.")
 
     groups = train["record_id"].replace(config["record_to_patient"])
+    return train, groups, labels
+
+
+def main() -> None:
+    root = PROJECT_ROOT
+    processed = root / "data" / "processed"
+    train, groups, labels = load_grouped_training_data()
     X = train.drop(columns=["label", "record_id", "sample_index", "split"])
     y = train["label"]
     folds = make_grouped_folds(X, y, groups)
