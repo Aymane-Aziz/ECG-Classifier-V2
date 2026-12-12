@@ -110,3 +110,9 @@ Logistic regression had the largest positive confidence gap on validation. HistG
 The [validation calibration report](../reports/baseline/validation-calibration.json) contains the bin counts and reliability points. Run `python -m ecg.classical_calibration` with `src` on `PYTHONPATH` after the grid search to regenerate it.
 
 ![Validation reliability diagram and confidence histogram](../reports/figures/validation_calibration.png)
+
+### Baseline freeze
+
+The `baseline-frozen` tag records the [frozen baseline configuration](../configs/baseline-frozen.yaml) and the pipeline code for the final DS2 evaluation. The configuration lists all 40 feature columns, the selected settings for each model, the beat archive fingerprint, and the train, validation, and test split names. It fixes the four-class macro-F1 score and separate Q reporting.
+
+Fit each pipeline on the 18 configured training recordings. Score the published DS2 benchmark, then use the same fitted model's predictions to score the patient-disjoint subset with record `202` excluded. The split definitions and patient exception come from [the data configuration](../configs/data.yaml).
