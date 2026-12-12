@@ -132,3 +132,23 @@ Logistic regression had the highest four-class macro-F1 on both sets and recover
 The [final evaluation report](../reports/baseline/final-ds2.json) contains per-class metrics and counts, separate Q results, and raw and row-normalized confusion matrices. Rows represent actual labels, columns represent predictions, and rows with no actual examples have zero entries in the normalized matrix. The [per-record CSV](../reports/baseline/final-ds2-by-record.csv) lists DS2 accuracy and V recall alongside the beat counts for each recording. V recall is blank when a recording contains zero V beats.
 
 Run `python -m ecg.classical_final` with `src` on `PYTHONPATH` to regenerate the reports. The command reuses the saved `data/processed/baseline_final_predictions.parquet` when the frozen inputs match.
+
+### Frozen DS2 calibration
+
+The calibration diagnostics read the saved DS2 probabilities from the frozen evaluation. Top-label ECE uses ten equal-width confidence bins, and the reliability plots use ten quantile bins. The confidence gap is mean top-label confidence minus accuracy.
+
+| Model | DS2 ECE | DS2 log loss | Patient-disjoint ECE | Patient-disjoint log loss | Patient-disjoint confidence gap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Logistic regression | 0.0758 | 0.6369 | 0.0768 | 0.6477 | +7.66 pp |
+| Random Forest | 0.0404 | 0.2435 | 0.0430 | 0.2466 | −1.93 pp |
+| HistGradientBoosting | 0.0694 | 0.3453 | 0.0723 | 0.3522 | +7.18 pp |
+
+Random Forest had the lowest ECE and log loss on both test sets. Logistic regression had the largest positive confidence gap on both sets. The class-weighting hypothesis remains open because the models all used class weights.
+
+The class reliability diagrams use logistic regression, which led the frozen macro-F1 comparison. On the patient-disjoint set, its highest F-probability bin averaged 91.29% predicted probability, and 7.30% of those beats were actually F. The Q curve has just seven positive examples.
+
+The [calibration report](../reports/baseline/final-ds2-calibration.json) contains both DS2 populations, their confidence histograms, and the class-wise reliability points. Run `python -m ecg.classical_test_calibration` with `src` on `PYTHONPATH` to regenerate the report and figures from the cached probabilities.
+
+![Top-label reliability and confidence histogram on patient-disjoint DS2](../reports/figures/ds2_calibration.png)
+
+![Logistic regression class-wise reliability on patient-disjoint DS2](../reports/figures/ds2_class_calibration.png)

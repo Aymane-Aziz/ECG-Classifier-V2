@@ -53,7 +53,7 @@ def top_label_calibration(y_true, probabilities, classes) -> dict:
     }
 
 
-def plot_calibration(models: dict, validation_count: int, output: Path) -> None:
+def plot_calibration(models: dict, beat_count: int, output: Path, *, population: str = "validation") -> None:
     import matplotlib.pyplot as plt
 
     fig, (reliability, histogram) = plt.subplots(
@@ -66,7 +66,7 @@ def plot_calibration(models: dict, validation_count: int, output: Path) -> None:
         reliability.plot(points["mean_confidence"], points["fraction_correct"], "o-", color=color, label=label)
         histogram.stairs(scores["confidence_bin_counts"], CONFIDENCE_BINS, color=color, linewidth=2)
 
-    reliability.set_title(f"Top-label calibration on {validation_count:,} validation beats", loc="left")
+    reliability.set_title(f"Top-label calibration on {beat_count:,} {population} beats", loc="left")
     reliability.set_ylabel("Fraction predicted correctly")
     reliability.set(xlim=(0, 1.015), ylim=(0, 1.03))
     histogram.set_xticks(np.linspace(0, 1, 6))
