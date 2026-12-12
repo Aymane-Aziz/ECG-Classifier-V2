@@ -9,6 +9,7 @@ import mlflow
 
 from .classical_baseline import build_classical_pipelines
 from .classical_cv import cv_report_row, load_grouped_training_data, make_grouped_folds, score_pipeline
+from .classical_tuning import load_grid_winners
 from .data.beat_dataset import PROJECT_ROOT
 from .evaluate import TUNING_LABELS
 
@@ -20,16 +21,9 @@ TRACKING_URI = f"sqlite:///{(TRACKING_DIR / 'tracking.db').as_posix()}"
 
 def main() -> None:
     report_dir = PROJECT_ROOT / "reports" / "baseline"
-    grid_report = report_dir / "grid-search.csv"
-    winners = {}
-    with grid_report.open(encoding="utf-8", newline="") as stream:
-        for row in csv.DictReader(stream):
-            if row["rank"] == "1":
-                winners.setdefault(row["model"], row)
+    winners = load_grid_winners(report_dir / "grid-search.csv")
     pipelines = build_classical_pipelines()
     score_labels = " ".join(TUNING_LABELS)
-    if winners.keys() != pipelines.keys() or any(row["score_labels"] != score_labels for row in winners.values()):
-        raise ValueError("Grid search must contain a winner for each model using the current tuning score.")
 
     train, patients, labels = load_grouped_training_data()
     X = train.drop(columns=["label", "record_id", "sample_index", "split"])

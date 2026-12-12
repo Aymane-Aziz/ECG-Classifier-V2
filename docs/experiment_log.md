@@ -89,3 +89,24 @@ $env:PYTHONPATH = 'src'
 ```
 
 Open [the MLflow dashboard](http://127.0.0.1:5000) and select `ecg-classical-baselines`.
+
+## Week 2 Day 6 calibration hypotheses
+
+1. I expect HistGradientBoosting to have the largest positive gap between mean top-label confidence and accuracy. A positive gap means the model is overconfident on average.
+2. I expect class weighting to shift some predicted probability toward rare classes. Isolating its effect would require comparing the same model settings with and without class weighting.
+
+### Fixed-validation calibration check
+
+We used the selected grid settings to fit all three pipelines on 42,269 training beats and measured confidence on 8,739 beats from the four fixed validation records. Top-label expected calibration error (ECE) uses ten equal-width confidence bins and weights each absolute confidence–accuracy gap by the number of beats in that bin. The reliability curves use quantile bins.
+
+| Model | Mean confidence | Accuracy | Confidence minus accuracy | ECE | Log loss |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Logistic regression | 83.40% | 71.83% | +11.58 pp | 0.1158 | 1.1238 |
+| Random Forest | 85.81% | 93.60% | −7.79 pp | 0.0779 | 0.2966 |
+| HistGradientBoosting | 96.45% | 93.86% | +2.59 pp | 0.0262 | 0.3285 |
+
+Logistic regression had the largest positive confidence gap on validation. HistGradientBoosting had the lowest top-label ECE, and Random Forest had the lowest log loss. The class-weighting hypothesis remains open because all three runs used class weights.
+
+The [validation calibration report](../reports/baseline/validation-calibration.json) contains the bin counts and reliability points. Run `python -m ecg.classical_calibration` with `src` on `PYTHONPATH` after the grid search to regenerate it.
+
+![Validation reliability diagram and confidence histogram](../reports/figures/validation_calibration.png)

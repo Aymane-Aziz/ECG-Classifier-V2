@@ -30,6 +30,20 @@ PARAM_GRIDS = {
 }
 
 
+def load_grid_winners(report: Path) -> dict[str, dict[str, str]]:
+    """Read the first rank-one candidate for each model from the tuning report."""
+    winners = {}
+    with report.open(encoding="utf-8", newline="") as stream:
+        for row in csv.DictReader(stream):
+            if row["rank"] == "1":
+                winners.setdefault(row["model"], row)
+    if winners.keys() != PARAM_GRIDS.keys() or any(
+        row["score_labels"] != " ".join(TUNING_LABELS) for row in winners.values()
+    ):
+        raise ValueError("Grid search must contain a winner for each model using the current tuning score.")
+    return winners
+
+
 def main() -> None:
     train, patients, _ = load_grouped_training_data()
     X = train.drop(columns=["label", "record_id", "sample_index", "split"])
