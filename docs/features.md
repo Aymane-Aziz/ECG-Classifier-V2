@@ -19,6 +19,8 @@
 | `morph_energy` | Morphology | Sum of squared voltages in mV² | Current beat window only | Gives larger deflections more weight. |
 | `morph_abs_area` | Morphology | Trapezoidal integral of the absolute voltage in mV·s | Current beat window only | Measures voltage magnitude accumulated over the window. |
 | `morph_width_samples` | Morphology | Count of samples with absolute voltage strictly greater than half the absolute annotation voltage | Current beat window only | Provides a rough measure of how much of the window has a large deflection, in either direction. |
+| `wav_a4_00` through `wav_a4_18` | Wavelet | The 19 level-four approximation coefficients from the 200-sample `db4` decomposition, in order | Current beat window only | Gives a compact description of the broad waveform shape at different positions in the window. |
+| `wav_d1_energy` through `wav_d4_energy` | Wavelet | Sum of squared detail coefficients at each of levels 1–4 | Current beat window only | Measures the amount of waveform detail at each scale, from finer to coarser. |
 
 The MIT-BIH recordings used here are sampled at 360 Hz. We checked the archived indices against the raw beat annotations for all 44 included recordings. Segmentation dropped 28 beats at recording edges and zero between retained beats. The first retained beat in each recording has `NaN` for `rr_pre`, the last has `NaN` for `rr_post`, and the ratio is `NaN` at both edges.
 
@@ -27,6 +29,8 @@ The local average starts at the third retained beat, when the gap between the fi
 The morphology features use the raw millivolt samples in each beat window. They use no normalization based on a whole recording or patient.
 Skewness and excess kurtosis are set to zero for a flat window, where standardization is undefined.
 The width count covers the entire window, including separated excursions above the threshold. An annotation voltage of zero sets the threshold to zero, so in that case the feature counts all nonzero samples.
+
+Wavelets use the raw millivolt samples and symmetric extension at the edges of each beat window. The extension reflects samples from that same window.
 
 ## Previous RR interval by class
 
