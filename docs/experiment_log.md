@@ -26,3 +26,10 @@ We predicted macro-F1 of 0.80 for the random beat split and 0.55 for the patient
 ![Grouped bars showing pooled recall and beat counts for all five DS1 classes](../reports/figures/leakage_per_class_recall.png)
 
 For each run and class, pooled recall divides the total correctly classified held-out beats by the total actual beats of that class across all five folds. The random-split bars average those pooled recalls across three seeds.
+
+## Week 2 Day 2 RR feature hypotheses
+
+Many S beats arrive early and can have a waveform similar to N beats. The interval from the previous beat may help distinguish them. [Study on RR intervals and beat shape](https://onlinelibrary.wiley.com/doi/10.1155/2014/712474)
+
+- On the training split, the median `rr_pre` for S beats will be shorter than for N beats.
+- In a later comparison using the same model and patient-grouped folds with and without RR features, S recall will gain the most of any class.
