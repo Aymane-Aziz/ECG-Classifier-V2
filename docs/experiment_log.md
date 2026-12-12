@@ -33,3 +33,11 @@ Many S beats arrive early and can have a waveform similar to N beats. The interv
 
 - On the training split, the median `rr_pre` for S beats will be shorter than for N beats.
 - In a later comparison using the same model and patient-grouped folds with and without RR features, S recall will gain the most of any class.
+
+## Week 2 Day 4 tuning score
+
+The tuning objective is macro-F1 over `N`, `S`, `V`, and `F`. Training, prediction, and accuracy still include all five classes. For example, predicting `Q` for an actual `S` beat still lowers S recall. The training split contains eight Q beats, and two grouped folds had zero actual Q beats.
+
+The tuning report gives Q its own section with precision, recall, F1, actual and predicted counts, and the counts of confusions in both directions. It records Q recall as unavailable when the fold contains zero actual Q beats.
+
+The [Week 1 leakage results](../reports/leakage_results.csv), [fixed-split baselines](../reports/baseline-logs.json), and [original grouped-CV results](../reports/baseline-cv.json) used macro-F1 over all five classes. The [four-class grouped-CV report](../reports/baseline-cv-tuning.json) applies the new score to the existing held-out predictions. Model selection will use the mean score across the grouped folds.

@@ -14,7 +14,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 from .classical_baseline import build_classical_pipelines
 from .data.beat_dataset import PROJECT_ROOT
 from .data.split import record_splits
-from .evaluate import evaluate_predictions
+from .evaluate import TUNING_LABELS, evaluate_tuning_predictions
 
 
 def make_grouped_folds(X, y, groups):
@@ -40,20 +40,23 @@ def score_pipeline(name, pipeline, X, y, labels, folds):
         held = X.iloc[held_idx]
         predictions[held_idx] = fitted.predict(held)
         probabilities.loc[held_idx, fitted.classes_] = fitted.predict_proba(held)
-        metrics = evaluate_predictions(y.iloc[held_idx], predictions[held_idx], labels)
+        metrics = evaluate_tuning_predictions(y.iloc[held_idx], predictions[held_idx], labels)
         fold_metrics.append({"fold": number, **metrics})
         print(f"{name} fold {number}: macro-F1={metrics['macro_f1']:.4f}", flush=True)
 
-    pooled = evaluate_predictions(y, predictions, labels)
+    summary = summarize_cv_scores(y, predictions, labels, fold_metrics)
+    print(f"{name} pooled: macro-F1={summary['pooled']['macro_f1']:.4f}", flush=True)
+    return summary, predictions, probabilities
+
+
+def summarize_cv_scores(y, predictions, labels, fold_metrics):
     macro_f1 = [metrics["macro_f1"] for metrics in fold_metrics]
-    summary = {
-        "pooled": pooled,
+    return {
+        "pooled": evaluate_tuning_predictions(y, predictions, labels),
         "mean_fold_macro_f1": mean(macro_f1),
         "std_fold_macro_f1": pstdev(macro_f1),
         "fold_metrics": fold_metrics,
     }
-    print(f"{name} pooled: macro-F1={pooled['macro_f1']:.4f}", flush=True)
-    return summary, predictions, probabilities
 
 
 def main() -> None:
@@ -93,14 +96,14 @@ def main() -> None:
         )
         oof_tables.append(pd.concat([identities, probabilities.add_prefix("probability_")], axis=1))
 
-    report = root / "reports" / "baseline-cv.json"
+    report = root / "reports" / "baseline-cv-tuning.json"
     oof_path = processed / "baseline_oof.parquet"
     with TemporaryDirectory(dir=processed) as directory:
         staged_oof = Path(directory) / oof_path.name
         staged_report = Path(directory) / report.name
         pd.concat(oof_tables, ignore_index=True).to_parquet(staged_oof, engine="pyarrow", index=False)
         staged_report.write_text(
-            json.dumps({"split": "train", "score_labels": labels, "folds": fold_details, "models": models},
+            json.dumps({"split": "train", "score_labels": TUNING_LABELS, "folds": fold_details, "models": models},
                        indent=2) + "\n",
             encoding="utf-8",
         )
