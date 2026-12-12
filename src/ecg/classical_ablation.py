@@ -5,10 +5,8 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import numpy as np
-
 from .classical_baseline import build_classical_pipelines
-from .classical_cv import load_grouped_training_data, make_grouped_folds, score_pipeline
+from .classical_cv import cv_report_row, load_grouped_training_data, make_grouped_folds, score_pipeline
 from .data.beat_dataset import PROJECT_ROOT
 from .evaluate import TUNING_LABELS
 
@@ -18,36 +16,6 @@ FEATURE_SETS = {
     "morphology_and_wavelets": ("morph_", "wav_"),
     "all_features": ("rr_", "morph_", "wav_"),
 }
-
-
-def report_row(run, fold, summary, metrics, y_true, predictions):
-    """Keep each recall next to its class support, including the separate Q metrics."""
-    pooled = fold == "pooled"
-    row = {
-        **run,
-        "fold": fold,
-        "accuracy": metrics["accuracy"],
-        "macro_f1": metrics["macro_f1"],
-        "mean_fold_macro_f1": summary["mean_fold_macro_f1"] if pooled else None,
-        "std_fold_macro_f1": summary["std_fold_macro_f1"] if pooled else None,
-        "S_correct": int(np.count_nonzero((y_true == "S") & (predictions == "S"))),
-    }
-    for label, scores in metrics["per_class"].items():
-        row[f"{label}_precision"] = scores["precision"]
-        row[f"{label}_recall"] = scores["recall"]
-        row[f"{label}_f1"] = scores["f1-score"]
-        row[f"{label}_support"] = int(scores["support"])
-    q = metrics["q"]
-    row.update({
-        "Q_precision": q["precision"],
-        "Q_recall": q["recall"],
-        "Q_f1": q["f1-score"],
-        "Q_support": q["actual_count"],
-        "Q_predicted_count": q["predicted_count"],
-        "Q_predicted_as": json.dumps(q["true_q_predicted_as"]),
-        "Q_predicted_from": json.dumps(q["predicted_q_from"]),
-    })
-    return row
 
 
 def main() -> None:
@@ -77,8 +45,8 @@ def main() -> None:
         }
         summary, predictions, _ = score_pipeline(name, pipeline, X[columns], y, labels, folds)
         for metrics, (_, held) in zip(summary["fold_metrics"], folds, strict=True):
-            rows.append(report_row(run, metrics["fold"], summary, metrics, y.iloc[held], predictions[held]))
-        pooled = report_row(run, "pooled", summary, summary["pooled"], y, predictions)
+            rows.append(cv_report_row(run, metrics["fold"], summary, metrics, y.iloc[held], predictions[held]))
+        pooled = cv_report_row(run, "pooled", summary, summary["pooled"], y, predictions)
         rows.append(pooled)
         s_recalls[name] = pooled["S_recall"]
         print(f"{name}: mean macro-F1={summary['mean_fold_macro_f1']:.4f}, "

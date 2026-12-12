@@ -75,3 +75,17 @@ The ablation used the same five patient-grouped training folds and the winning H
 Adding RR to morphology and wavelets correctly classified 108 more S beats, raising pooled S recall by 14.79 percentage points. The improvement appeared in four folds, with 78 additional correct S predictions in fold 4. The two feature sets used separately were nearly tied on mean macro-F1, so the expected 0.05 advantage for morphology and wavelets did not appear. All three feature sets correctly classified zero of the 384 F beats.
 
 The [ablation report](../reports/baseline/feature-ablation.csv) contains fold and pooled metrics, class counts, and Q results. Run `python -m ecg.classical_ablation` with `src` on `PYTHONPATH` after the grid search to regenerate it.
+
+## Week 2 Day 5 MLflow tracking
+
+The local `ecg-classical-baselines` experiment records one run per model using its winning grid settings and all 40 features. Each run stores the classifier parameters, mean and standard deviation of four-class macro-F1, pooled per-class recall and support, and a `cv-report.json` artifact with the full fold results. The three tracked runs reproduced all 15 winning grid-search fold scores.
+
+The [tuned CV report](../reports/baseline/tuned-cv.csv) links each row to its MLflow run ID. From the project root in PowerShell, use the project environment to run the tracking step again or start the local dashboard.
+
+```powershell
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -m ecg.classical_tracking
+.\.venv\Scripts\mlflow.exe server --backend-store-uri sqlite:///mlruns/tracking.db --host 127.0.0.1 --port 5000
+```
+
+Open [the MLflow dashboard](http://127.0.0.1:5000) and select `ecg-classical-baselines`.

@@ -59,6 +59,36 @@ def summarize_cv_scores(y, predictions, labels, fold_metrics):
     }
 
 
+def cv_report_row(run, fold, summary, metrics, y_true, predictions):
+    """Keep each recall next to its class support, including the separate Q metrics."""
+    pooled = fold == "pooled"
+    row = {
+        **run,
+        "fold": fold,
+        "accuracy": metrics["accuracy"],
+        "macro_f1": metrics["macro_f1"],
+        "mean_fold_macro_f1": summary["mean_fold_macro_f1"] if pooled else None,
+        "std_fold_macro_f1": summary["std_fold_macro_f1"] if pooled else None,
+        "S_correct": int(np.count_nonzero((y_true == "S") & (predictions == "S"))),
+    }
+    for label, scores in metrics["per_class"].items():
+        row[f"{label}_precision"] = scores["precision"]
+        row[f"{label}_recall"] = scores["recall"]
+        row[f"{label}_f1"] = scores["f1-score"]
+        row[f"{label}_support"] = int(scores["support"])
+    q = metrics["q"]
+    row.update({
+        "Q_precision": q["precision"],
+        "Q_recall": q["recall"],
+        "Q_f1": q["f1-score"],
+        "Q_support": q["actual_count"],
+        "Q_predicted_count": q["predicted_count"],
+        "Q_predicted_as": json.dumps(q["true_q_predicted_as"]),
+        "Q_predicted_from": json.dumps(q["predicted_q_from"]),
+    })
+    return row
+
+
 def load_grouped_training_data() -> tuple[pd.DataFrame, pd.Series, list[str]]:
     config_path = PROJECT_ROOT / "configs" / "data.yaml"
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))

@@ -55,3 +55,14 @@ With `src` on `PYTHONPATH`, run `python -m ecg.plot_rr_pre` to regenerate the pl
 `make features` reads the saved beat archive and regenerates `data/processed/features.parquet`. In PowerShell, set `$env:PYTHONPATH = 'src'` and run `python -m ecg.feature_table` with the project environment active.
 
 Each beat appears once in its primary split. The table stores the split, label, record ID, and original sample index alongside the `rr_*`, `morph_*`, and `wav_*` feature columns. For training, select the prefixed columns as model inputs and use `label` as the target. For the patient-disjoint result, filter the test rows to exclude record `202`.
+
+### MLflow trace for a feature build
+
+With the local MLflow server running at `http://127.0.0.1:5000`, add `--trace` to send one feature build trace to the existing experiment `1`.
+
+```powershell
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -m ecg.feature_table --trace
+```
+
+The trace records the build, each split's feature generation, and the Parquet write. It captures relative artifact paths, split names, dimensions, and feature configuration. The command prints its trace ID for lookup in MLflow.
