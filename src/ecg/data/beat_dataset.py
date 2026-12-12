@@ -31,7 +31,9 @@ def load_beat_split(
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     groups = record_splits(config)
     if split not in groups:
-        raise ValueError(f"Unknown beat split {split!r}. Choose from: {', '.join(groups)}")
+        raise ValueError(
+            f"Unknown beat split {split!r}. Choose from: {', '.join(groups)}"
+        )
 
     with np.load(archive_path, allow_pickle=False) as archive:
         record_ids = archive["record_ids"]
@@ -39,7 +41,9 @@ def load_beat_split(
         selected_ids = record_ids[mask]
         missing_ids = set(groups[split]) - set(selected_ids)
         if missing_ids:
-            raise ValueError(f"Configured records missing from beats.npz: {', '.join(sorted(missing_ids))}")
+            raise ValueError(
+                f"Configured records missing from beats.npz: {', '.join(sorted(missing_ids))}"
+            )
         return BeatSplit(
             split=split,
             beats=archive["waveforms"][mask],

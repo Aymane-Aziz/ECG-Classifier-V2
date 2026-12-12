@@ -19,7 +19,9 @@ def test_record_splits_are_disjoint(config):
 
     for left, right in combinations(PRIMARY_SPLITS, 2):
         assert set(groups[left]).isdisjoint(groups[right])
-    assert set(groups["train"]) | set(groups["validation"]) == set(config["splits"]["ds1"])
+    assert set(groups["train"]) | set(groups["validation"]) == set(
+        config["splits"]["ds1"]
+    )
     assert set(groups["validation"]) == {"124", "205", "207", "223"}
     assert groups["test"] == tuple(config["splits"]["ds2"])
 
@@ -37,7 +39,9 @@ def test_beat_masks_assign_each_row_to_its_record_split(config):
     ids = np.repeat(sorted(config["splits"]["ds1"] + config["splits"]["ds2"]), 2)
     masks = beat_masks(ids, groups)
 
-    np.testing.assert_array_equal(np.count_nonzero([masks[g] for g in PRIMARY_SPLITS], axis=0), 1)
+    np.testing.assert_array_equal(
+        np.count_nonzero([masks[g] for g in PRIMARY_SPLITS], axis=0), 1
+    )
     for group, mask in masks.items():
         assert set(ids[mask]) == set(groups[group])
     with pytest.raises(ValueError, match="exactly one primary split: 102"):
@@ -53,14 +57,21 @@ def test_patient_overlap_is_exactly_the_benchmark_exception(config):
     assert set(groups["test"]) - set(groups[SENSITIVITY_SPLIT]) == {"202"}
 
     development_people = {
-        patient_ids.get(record_id, record_id) for record_id in groups["train"] + groups["validation"]
+        patient_ids.get(record_id, record_id)
+        for record_id in groups["train"] + groups["validation"]
     }
-    test_people = {patient_ids.get(record_id, record_id) for record_id in groups[SENSITIVITY_SPLIT]}
+    test_people = {
+        patient_ids.get(record_id, record_id) for record_id in groups[SENSITIVITY_SPLIT]
+    }
     assert development_people.isdisjoint(test_people)
 
 
 @pytest.mark.parametrize("record_id, patient_id", [("202", "202"), ("100", "101")])
-def test_rejects_patient_overlaps_that_differ_from_the_exception(config, record_id, patient_id):
+def test_rejects_patient_overlaps_that_differ_from_the_exception(
+    config, record_id, patient_id
+):
     config["record_to_patient"][record_id] = patient_id
-    with pytest.raises(ValueError, match="Patient overlaps differ from the benchmark exception"):
+    with pytest.raises(
+        ValueError, match="Patient overlaps differ from the benchmark exception"
+    ):
         record_splits(config)

@@ -15,16 +15,29 @@ def main() -> None:
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     labels = tuple(dict.fromkeys(config["symbol_to_aami"].values()))
     metadata_path = PROJECT_ROOT / "data" / "processed" / "beats_metadata.json"
-    sampling_rate = json.loads(metadata_path.read_text(encoding="utf-8"))["sampling_rate_hz"]
+    sampling_rate = json.loads(metadata_path.read_text(encoding="utf-8"))[
+        "sampling_rate_hz"
+    ]
     train = load_beat_split("train", config_path=config_path)
-    rr_pre = compute_rr_intervals(train.record_ids, train.sample_indices, sampling_rate)["rr_pre"]
-    samples_by_class = [rr_pre[train.labels == label].dropna().to_numpy() for label in labels]
+    rr_pre = compute_rr_intervals(
+        train.record_ids, train.sample_indices, sampling_rate
+    )["rr_pre"]
+    samples_by_class = [
+        rr_pre[train.labels == label].dropna().to_numpy() for label in labels
+    ]
 
     fig, ax = plt.subplots(figsize=(8.5, 4.8), layout="constrained")
-    ax.set_title("Previous RR interval by class on the training split", loc="left", fontweight="bold")
+    ax.set_title(
+        "Previous RR interval by class on the training split",
+        loc="left",
+        fontweight="bold",
+    )
     ax.boxplot(
         samples_by_class,
-        tick_labels=[f"{label}\n{len(samples):,} beats" for label, samples in zip(labels, samples_by_class)],
+        tick_labels=[
+            f"{label}\n{len(samples):,} beats"
+            for label, samples in zip(labels, samples_by_class)
+        ],
         whis=(5, 95),
         showfliers=False,
         patch_artist=True,
@@ -46,7 +59,9 @@ def main() -> None:
     plt.close(fig)
     for label, samples in zip(labels, samples_by_class):
         print(f"{label}: {len(samples):,} intervals, median {np.median(samples):.3f} s")
-    print(f"Excluded {rr_pre.isna().sum()} missing intervals. Saved {output.relative_to(PROJECT_ROOT)}")
+    print(
+        f"Excluded {rr_pre.isna().sum()} missing intervals. Saved {output.relative_to(PROJECT_ROOT)}"
+    )
 
 
 if __name__ == "__main__":

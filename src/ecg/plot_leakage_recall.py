@@ -23,7 +23,9 @@ def main() -> None:
                 recall[row["setup"], label].append(float(row["recall"]))
                 count = int(float(row["support"]))
                 if support.setdefault(label, count) != count:
-                    raise ValueError(f"Pooled support disagrees across runs for class {label}")
+                    raise ValueError(
+                        f"Pooled support disagrees across runs for class {label}"
+                    )
 
     labels = ("N", "S", "V", "F", "Q")
     positions = np.arange(len(labels))
@@ -35,7 +37,9 @@ def main() -> None:
     ):
         values = [mean(recall[setup, label]) for label in labels]
         bars = ax.bar(positions + offset, values, width, label=legend, color=color)
-        ax.bar_label(bars, labels=[f"{value:.1%}" for value in values], padding=4, fontsize=10)
+        ax.bar_label(
+            bars, labels=[f"{value:.1%}" for value in values], padding=4, fontsize=10
+        )
 
     ax.set_title("Per-class recall on DS1", loc="left", fontweight="bold")
     ax.set_ylabel("Pooled held-out recall")

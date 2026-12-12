@@ -36,16 +36,20 @@ def compute_morphology_features(
     skewness = np.mean(standardized**3, axis=1)
     kurtosis = np.where(flat, 0.0, np.mean(standardized**4, axis=1) - 3.0)
 
-    return pd.DataFrame({
-        "morph_max": maximum,
-        "morph_min": minimum,
-        "morph_peak_to_peak": maximum - minimum,
-        "morph_r_amplitude": r_amplitude,
-        "morph_mean": mean,
-        "morph_std": std,
-        "morph_skewness": skewness,
-        "morph_kurtosis": kurtosis,
-        "morph_energy": np.sum(np.square(beats), axis=1),
-        "morph_abs_area": np.trapezoid(absolute_voltage, dx=1.0 / sampling_rate_hz, axis=1),
-        "morph_width_samples": width_samples,
-    })
+    return pd.DataFrame(
+        {
+            "morph_max": maximum,
+            "morph_min": minimum,
+            "morph_peak_to_peak": maximum - minimum,
+            "morph_r_amplitude": r_amplitude,
+            "morph_mean": mean,
+            "morph_std": std,
+            "morph_skewness": skewness,
+            "morph_kurtosis": kurtosis,
+            "morph_energy": np.sum(np.square(beats), axis=1),
+            "morph_abs_area": np.trapezoid(
+                absolute_voltage, dx=1.0 / sampling_rate_hz, axis=1
+            ),
+            "morph_width_samples": width_samples,
+        }
+    )

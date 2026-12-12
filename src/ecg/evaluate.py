@@ -2,8 +2,12 @@
 
 from collections.abc import Sequence
 
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
-
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+)
 
 TUNING_LABELS = ("N", "S", "V", "F")
 
@@ -22,7 +26,9 @@ def evaluate_predictions(y_true, y_pred, labels: Sequence[str]) -> dict:
 
 def tuning_macro_f1(y_true, y_pred) -> float:
     """Average N, S, V and F scores over the full set of predictions."""
-    return f1_score(y_true, y_pred, labels=TUNING_LABELS, average="macro", zero_division=0)
+    return f1_score(
+        y_true, y_pred, labels=TUNING_LABELS, average="macro", zero_division=0
+    )
 
 
 def evaluate_tuning_predictions(y_true, y_pred, labels: Sequence[str]) -> dict:

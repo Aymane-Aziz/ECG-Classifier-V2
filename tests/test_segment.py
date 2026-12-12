@@ -26,7 +26,9 @@ def test_windows_keep_exact_fits_and_preserve_alignment(options):
     assert np.isfinite(result.waveforms).all()
     np.testing.assert_array_equal(result.waveforms[0], waveform[:200])
     np.testing.assert_array_equal(result.waveforms[1], waveform[100:])
-    np.testing.assert_array_equal(result.waveforms[:, 90], waveform[result.sample_indices])
+    np.testing.assert_array_equal(
+        result.waveforms[:, 90], waveform[result.sample_indices]
+    )
     np.testing.assert_array_equal(result.sample_indices, [90, 190])
     assert result.symbols == ("a", "E")
     assert result.classes == ("S", "V")
@@ -34,9 +36,7 @@ def test_windows_keep_exact_fits_and_preserve_alignment(options):
 
 
 def test_counts_boundary_drops_separately_from_non_beats(options):
-    result = segment(
-        np.arange(300), np.array([0, 89, 191]), ("+", "N", "F"), **options
-    )
+    result = segment(np.arange(300), np.array([0, 89, 191]), ("+", "N", "F"), **options)
 
     assert result.skipped_non_beats == 1
     assert result.boundary_drop_count == 2
@@ -51,7 +51,9 @@ def test_counts_a_window_crossing_both_edges_once(options):
     result = segment(np.arange(100), np.array([50]), ("N",), **options)
 
     assert result.boundary_drop_count == 1
-    assert result.boundary_drops == (BoundaryDrop(50, crossed_start=True, crossed_end=True),)
+    assert result.boundary_drops == (
+        BoundaryDrop(50, crossed_start=True, crossed_end=True),
+    )
 
 
 def test_rejects_annotation_symbols_missing_from_the_config(options):

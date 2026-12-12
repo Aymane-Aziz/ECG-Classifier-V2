@@ -18,6 +18,8 @@ The published DS2 benchmark contains 49,697 beats. The patient-disjoint result u
 
 Macro-F1 averages `N`, `S`, `V`, and `F`. The evaluation reports `Q` separately. DS2 contains only **seven Q beats**, and all three models missed all seven, so the observed Q recall is based on a very small sample. [Per-class results and confusion matrices](reports/baseline/final-ds2.json) · [Experiment summary](docs/experiment_log.md#classical-baseline-summary)
 
+With GNU Make, the project Python environment active, and the raw records under `data/raw/mitdb`, run `make data && make features && make baseline`. This rebuilds the dataset, feature table, tuning and ablation reports, and frozen DS2 results. The build also generates the validation and DS2 calibration plots. MLflow tracking runs through separate commands.
+
 ## Day 1
 
 From the repository root in PowerShell, use Python 3.12 or 3.13. The

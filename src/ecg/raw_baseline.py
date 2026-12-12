@@ -12,10 +12,12 @@ from .evaluate import evaluate_predictions
 
 
 def build_pipeline() -> Pipeline:
-    return Pipeline([
-        ("scaler", StandardScaler()),
-        ("classifier", LogisticRegression(solver="newton-cg", max_iter=1000)),
-    ])
+    return Pipeline(
+        [
+            ("scaler", StandardScaler()),
+            ("classifier", LogisticRegression(solver="newton-cg", max_iter=1000)),
+        ]
+    )
 
 
 def main() -> None:
@@ -38,7 +40,9 @@ def main() -> None:
         results[name] = metrics
 
         print(f"\n{name}")
-        print(f"Validation predictions: {len(predictions):,} / {len(validation.labels):,}")
+        print(
+            f"Validation predictions: {len(predictions):,} / {len(validation.labels):,}"
+        )
         print(f"Accuracy: {metrics['accuracy']:.2%}")
         print(f"Macro-F1: {metrics['macro_f1']:.4f}")
         print("Class  Precision  Recall      F1  Support")

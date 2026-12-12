@@ -15,37 +15,62 @@ from .evaluate import evaluate_predictions
 
 
 def select_ecg_features() -> ColumnTransformer:
-    return ColumnTransformer([
-        ("ecg_features", "passthrough", make_column_selector(pattern=r"^(?:rr|morph|wav)_")),
-    ])
+    return ColumnTransformer(
+        [
+            (
+                "ecg_features",
+                "passthrough",
+                make_column_selector(pattern=r"^(?:rr|morph|wav)_"),
+            ),
+        ]
+    )
 
 
 def build_logistic_pipeline() -> Pipeline:
-    return Pipeline([
-        ("select", select_ecg_features()),
-        ("impute", SimpleImputer(strategy="median")),
-        ("scale", StandardScaler()),
-        ("model", LogisticRegression(solver="newton-cg", class_weight="balanced", max_iter=1000)),
-    ])
+    return Pipeline(
+        [
+            ("select", select_ecg_features()),
+            ("impute", SimpleImputer(strategy="median")),
+            ("scale", StandardScaler()),
+            (
+                "model",
+                LogisticRegression(
+                    solver="newton-cg", class_weight="balanced", max_iter=1000
+                ),
+            ),
+        ]
+    )
 
 
 def build_tree_pipeline(model) -> Pipeline:
-    return Pipeline([
-        ("select", select_ecg_features()),
-        ("impute", SimpleImputer(strategy="median")),
-        ("model", model),
-    ])
+    return Pipeline(
+        [
+            ("select", select_ecg_features()),
+            ("impute", SimpleImputer(strategy="median")),
+            ("model", model),
+        ]
+    )
 
 
 def build_classical_pipelines() -> dict[str, Pipeline]:
     return {
         "logistic_regression_features": build_logistic_pipeline(),
-        "random_forest_features": build_tree_pipeline(RandomForestClassifier(
-            n_estimators=100, class_weight="balanced_subsample", random_state=42, n_jobs=-1,
-        )),
-        "hist_gradient_boosting_features": build_tree_pipeline(HistGradientBoostingClassifier(
-            max_iter=100, class_weight="balanced", random_state=42, early_stopping=False,
-        )),
+        "random_forest_features": build_tree_pipeline(
+            RandomForestClassifier(
+                n_estimators=100,
+                class_weight="balanced_subsample",
+                random_state=42,
+                n_jobs=-1,
+            )
+        ),
+        "hist_gradient_boosting_features": build_tree_pipeline(
+            HistGradientBoostingClassifier(
+                max_iter=100,
+                class_weight="balanced",
+                random_state=42,
+                early_stopping=False,
+            )
+        ),
     }
 
 

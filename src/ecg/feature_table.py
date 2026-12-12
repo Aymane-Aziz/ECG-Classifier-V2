@@ -14,7 +14,6 @@ from .morphology_features import compute_morphology_features
 from .rr_features import compute_rr_intervals
 from .wavelet_features import compute_wavelet_features
 
-
 TRACE_TRACKING_URI = "http://127.0.0.1:5000"
 TRACE_EXPERIMENT_ID = "1"
 
@@ -40,12 +39,14 @@ def build_feature_table(
     sampling_rate_hz: float,
 ) -> pd.DataFrame:
     """Build one table row per input beat, preserving the batch row order."""
-    metadata = pd.DataFrame({
-        "split": batch.split,
-        "label": batch.labels,
-        "record_id": batch.record_ids,
-        "sample_index": batch.sample_indices,
-    })
+    metadata = pd.DataFrame(
+        {
+            "split": batch.split,
+            "label": batch.labels,
+            "record_id": batch.record_ids,
+            "sample_index": batch.sample_indices,
+        }
+    )
     if len(batch.beats) != len(metadata):
         raise ValueError("The beat windows and metadata must have the same row count.")
 
@@ -60,14 +61,19 @@ def build_feature_table(
 
 def _generate_feature_table(*, trace: bool) -> dict:
     processed = PROJECT_ROOT / "data" / "processed"
-    metadata = json.loads((processed / "beats_metadata.json").read_text(encoding="utf-8"))
+    metadata = json.loads(
+        (processed / "beats_metadata.json").read_text(encoding="utf-8")
+    )
     anchor_index = metadata["segmentation"]["pre_samples"]
     sampling_rate_hz = metadata["sampling_rate_hz"]
     split_tables = []
     for split in PRIMARY_SPLITS:
         with _feature_span(
-            trace, "ecg.feature_table.build_split", split=split,
-            anchor_index=anchor_index, sampling_rate_hz=sampling_rate_hz,
+            trace,
+            "ecg.feature_table.build_split",
+            split=split,
+            anchor_index=anchor_index,
+            sampling_rate_hz=sampling_rate_hz,
         ) as span:
             split_table = build_feature_table(
                 load_beat_split(split),
@@ -76,13 +82,21 @@ def _generate_feature_table(*, trace: bool) -> dict:
             )
             split_tables.append(split_table)
             if span is not None:
-                span.set_outputs({"rows": len(split_table), "columns": len(split_table.columns)})
+                span.set_outputs(
+                    {"rows": len(split_table), "columns": len(split_table.columns)}
+                )
 
     table = pd.concat(split_tables, ignore_index=True)
     output = processed / "features.parquet"
     output_name = output.relative_to(PROJECT_ROOT).as_posix()
-    result = {"artifact": output_name, "rows": len(table), "columns": len(table.columns)}
-    with _feature_span(trace, "ecg.feature_table.write", artifact=output_name, format="parquet") as span:
+    result = {
+        "artifact": output_name,
+        "rows": len(table),
+        "columns": len(table.columns),
+    }
+    with _feature_span(
+        trace, "ecg.feature_table.write", artifact=output_name, format="parquet"
+    ) as span:
         with TemporaryDirectory(dir=processed) as temporary_dir:
             staging = Path(temporary_dir) / output.name
             table.to_parquet(staging, engine="pyarrow", index=False)
@@ -95,7 +109,11 @@ def _generate_feature_table(*, trace: bool) -> dict:
 
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--trace", action="store_true", help="Send one build trace to MLflow experiment 1.")
+    parser.add_argument(
+        "--trace",
+        action="store_true",
+        help="Send one build trace to MLflow experiment 1.",
+    )
     args = parser.parse_args()
     if not args.trace:
         _generate_feature_table(trace=False)
@@ -106,8 +124,12 @@ def main() -> None:
 
     mlflow.set_tracking_uri(TRACE_TRACKING_URI)
     mlflow.set_experiment(experiment_id=TRACE_EXPERIMENT_ID)
-    with mlflow.start_span(name="ecg.feature_table.build", span_type=SpanType.CHAIN) as span:
-        span.set_inputs({"artifact": "data/processed/beats.npz", "splits": list(PRIMARY_SPLITS)})
+    with mlflow.start_span(
+        name="ecg.feature_table.build", span_type=SpanType.CHAIN
+    ) as span:
+        span.set_inputs(
+            {"artifact": "data/processed/beats.npz", "splits": list(PRIMARY_SPLITS)}
+        )
         span.set_outputs(_generate_feature_table(trace=True))
     print(f"MLflow trace ID: {mlflow.get_last_active_trace_id()}", flush=True)
 

@@ -172,3 +172,13 @@ Random Forest had the lowest DS2 ECE (0.0404) and log loss (0.2435). The class-w
 For the CNN, the primary classical reference is **0.6130 patient-disjoint macro-F1** on the same four scored classes, with **0.6086** on the published benchmark. The per-class comparison should track the trade-off between detecting S and F beats and producing false positives. Keep the training records, test subsets, and metric definitions fixed for that comparison.
 
 The [MLflow experiment](http://127.0.0.1:5000/#/experiments/1) contains one final run per model with the tag `stage=frozen_ds2`. Each run logs the scores and calibration metrics for both test sets and includes its confusion matrices and reliability points in `ds2-report.json`. Run `python -m ecg.classical_final_tracking` with `src` on `PYTHONPATH` and the local server running to log the saved reports. The command reuses completed runs for the same reports.
+
+## Week 2 reproducibility checks
+
+The clean build used GNU Make 4.4.1, Python 3.13.12, and scikit-learn 1.6.1. The build directory started with the source, configs, and raw MIT-BIH records. Running `make data && make features && make baseline` reproduced the beat archive, beat metadata, and feature table byte for byte. The table held 100,705 beats across 44 columns.
+
+All 15 grid-search candidates and 18 feature-ablation rows matched exactly, as did the validation calibration report and both DS2 classification reports. The 175,308 predicted labels matched exactly. The largest absolute differences were `4.44e-16` in the saved probabilities and `1.11e-16` in the DS2 calibration report. All three calibration plots matched pixel for pixel.
+
+Refitting the tuned models on the five grouped folds reproduced all 18 metric rows in the MLflow export, including the pooled row for each model. The replay used the existing export for comparison and read the tuned settings from the saved grid report.
+
+Ruff 0.17.7 passed lint and format checks on `src` and `tests`. `pip check` passed and pytest passed all 24 tests. In a separate copy, removing record grouping from the rolling RR average made the independence test fail on `rr_local_avg`. The test passed again after restoring the grouping. A regression test covers the clean-build fix that creates the calibration plot's output directory.

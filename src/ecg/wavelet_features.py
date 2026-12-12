@@ -14,7 +14,9 @@ def compute_wavelet_features(beats: NDArray[np.floating]) -> pd.DataFrame:
     wavelet = "db4"
     level = 4
     if pywt.dwt_max_level(beats.shape[1], wavelet) < level:
-        raise ValueError("Beat windows are too short for a four-level db4 decomposition.")
+        raise ValueError(
+            "Beat windows are too short for a four-level db4 decomposition."
+        )
 
     approximation, *details = pywt.wavedec(
         beats, wavelet, mode="symmetric", level=level, axis=1
@@ -23,5 +25,7 @@ def compute_wavelet_features(beats: NDArray[np.floating]) -> pd.DataFrame:
         f"wav_a4_{index:02d}": values for index, values in enumerate(approximation.T)
     }
     for detail_level, coefficients in enumerate(reversed(details), start=1):
-        features[f"wav_d{detail_level}_energy"] = np.sum(np.square(coefficients), axis=1)
+        features[f"wav_d{detail_level}_energy"] = np.sum(
+            np.square(coefficients), axis=1
+        )
     return pd.DataFrame(features)

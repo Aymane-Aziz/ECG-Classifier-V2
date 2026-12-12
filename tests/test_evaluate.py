@@ -1,5 +1,8 @@
-from ecg.evaluate import evaluate_predictions, evaluate_tuning_predictions, tuning_macro_f1
-
+from ecg.evaluate import (
+    evaluate_predictions,
+    evaluate_tuning_predictions,
+    tuning_macro_f1,
+)
 
 LABELS = ["N", "S", "V", "F", "Q"]
 

@@ -10,8 +10,12 @@ def test_rr_uses_record_neighbors_and_preserves_input_order():
 
     np.testing.assert_allclose(features["rr_pre"], [1, np.nan, np.nan, np.nan, 0.5, 2])
     np.testing.assert_allclose(features["rr_post"], [2, 0.5, 1, np.nan, np.nan, np.nan])
-    np.testing.assert_allclose(features["rr_pre_over_post"], [0.5, np.nan, np.nan, np.nan, np.nan, np.nan])
-    np.testing.assert_allclose(features["local_avg_rr"], [np.nan, np.nan, np.nan, np.nan, np.nan, 1])
+    np.testing.assert_allclose(
+        features["rr_pre_over_post"], [0.5, np.nan, np.nan, np.nan, np.nan, np.nan]
+    )
+    np.testing.assert_allclose(
+        features["local_avg_rr"], [np.nan, np.nan, np.nan, np.nan, np.nan, 1]
+    )
 
 
 def test_local_rr_uses_at_most_ten_intervals_before_the_current_gap():
@@ -21,5 +25,9 @@ def test_local_rr_uses_at_most_ten_intervals_before_the_current_gap():
 
     np.testing.assert_allclose(features["local_avg_rr"].iloc[:3], [np.nan, np.nan, 1])
     np.testing.assert_allclose(features["local_avg_rr"].iloc[-2:], [5.5, 6.5])
-    np.testing.assert_allclose(features["rr_pre_over_local_avg"].iloc[-2:], [11 / 5.5, 12 / 6.5])
-    np.testing.assert_allclose(features["rr_post_over_local_avg"].iloc[-2:], [12 / 5.5, np.nan])
+    np.testing.assert_allclose(
+        features["rr_pre_over_local_avg"].iloc[-2:], [11 / 5.5, 12 / 6.5]
+    )
+    np.testing.assert_allclose(
+        features["rr_post_over_local_avg"].iloc[-2:], [12 / 5.5, np.nan]
+    )

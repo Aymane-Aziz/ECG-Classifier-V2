@@ -40,7 +40,9 @@ def score_pipeline(name, pipeline, X, y, labels, folds):
         held = X.iloc[held_idx]
         predictions[held_idx] = fitted.predict(held)
         probabilities.loc[held_idx, fitted.classes_] = fitted.predict_proba(held)
-        metrics = evaluate_tuning_predictions(y.iloc[held_idx], predictions[held_idx], labels)
+        metrics = evaluate_tuning_predictions(
+            y.iloc[held_idx], predictions[held_idx], labels
+        )
         fold_metrics.append({"fold": number, **metrics})
         print(f"{name} fold {number}: macro-F1={metrics['macro_f1']:.4f}", flush=True)
 
@@ -77,15 +79,17 @@ def cv_report_row(run, fold, summary, metrics, y_true, predictions):
         row[f"{label}_f1"] = scores["f1-score"]
         row[f"{label}_support"] = int(scores["support"])
     q = metrics["q"]
-    row.update({
-        "Q_precision": q["precision"],
-        "Q_recall": q["recall"],
-        "Q_f1": q["f1-score"],
-        "Q_support": q["actual_count"],
-        "Q_predicted_count": q["predicted_count"],
-        "Q_predicted_as": json.dumps(q["true_q_predicted_as"]),
-        "Q_predicted_from": json.dumps(q["predicted_q_from"]),
-    })
+    row.update(
+        {
+            "Q_precision": q["precision"],
+            "Q_recall": q["recall"],
+            "Q_f1": q["f1-score"],
+            "Q_support": q["actual_count"],
+            "Q_predicted_count": q["predicted_count"],
+            "Q_predicted_as": json.dumps(q["true_q_predicted_as"]),
+            "Q_predicted_from": json.dumps(q["predicted_q_from"]),
+        }
+    )
     return row
 
 
@@ -99,7 +103,9 @@ def load_grouped_training_data() -> tuple[pd.DataFrame, pd.Series, list[str]]:
         filters=[("split", "==", "train")],
     ).reset_index(drop=True)
     if set(train["record_id"]) != set(record_splits(config)["train"]):
-        raise ValueError("Feature table training records differ from the configured training split.")
+        raise ValueError(
+            "Feature table training records differ from the configured training split."
+        )
 
     groups = train["record_id"].replace(config["record_to_patient"])
     return train, groups, labels
@@ -117,32 +123,54 @@ def main() -> None:
     fold_details = []
     for number, (fit_idx, held_idx) in enumerate(folds, start=1):
         fold_numbers[held_idx] = number
-        fold_details.append({
-            "fold": number,
-            "held_out_records": sorted(train["record_id"].iloc[held_idx].unique()),
-            "train_support": y.iloc[fit_idx].value_counts().reindex(labels, fill_value=0).to_dict(),
-            "held_out_support": y.iloc[held_idx].value_counts().reindex(labels, fill_value=0).to_dict(),
-        })
+        fold_details.append(
+            {
+                "fold": number,
+                "held_out_records": sorted(train["record_id"].iloc[held_idx].unique()),
+                "train_support": y.iloc[fit_idx]
+                .value_counts()
+                .reindex(labels, fill_value=0)
+                .to_dict(),
+                "held_out_support": y.iloc[held_idx]
+                .value_counts()
+                .reindex(labels, fill_value=0)
+                .to_dict(),
+            }
+        )
 
     models = {}
     oof_tables = []
     for name, pipeline in build_classical_pipelines().items():
-        summary, predictions, probabilities = score_pipeline(name, pipeline, X, y, labels, folds)
+        summary, predictions, probabilities = score_pipeline(
+            name, pipeline, X, y, labels, folds
+        )
         models[name] = summary
         identities = train[["record_id", "sample_index", "label"]].assign(
             model=name, fold=fold_numbers, prediction=predictions
         )
-        oof_tables.append(pd.concat([identities, probabilities.add_prefix("probability_")], axis=1))
+        oof_tables.append(
+            pd.concat([identities, probabilities.add_prefix("probability_")], axis=1)
+        )
 
     report = root / "reports" / "baseline-cv-tuning.json"
     oof_path = processed / "baseline_oof.parquet"
     with TemporaryDirectory(dir=processed) as directory:
         staged_oof = Path(directory) / oof_path.name
         staged_report = Path(directory) / report.name
-        pd.concat(oof_tables, ignore_index=True).to_parquet(staged_oof, engine="pyarrow", index=False)
+        pd.concat(oof_tables, ignore_index=True).to_parquet(
+            staged_oof, engine="pyarrow", index=False
+        )
         staged_report.write_text(
-            json.dumps({"split": "train", "score_labels": TUNING_LABELS, "folds": fold_details, "models": models},
-                       indent=2) + "\n",
+            json.dumps(
+                {
+                    "split": "train",
+                    "score_labels": TUNING_LABELS,
+                    "folds": fold_details,
+                    "models": models,
+                },
+                indent=2,
+            )
+            + "\n",
             encoding="utf-8",
         )
         staged_oof.replace(oof_path)

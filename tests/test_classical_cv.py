@@ -15,7 +15,9 @@ def test_grouped_folds_hold_out_each_patient_and_row_once():
     assert len(folds) == 5
     for fit_idx, held_idx in folds:
         assert set(groups.iloc[fit_idx]).isdisjoint(groups.iloc[held_idx])
-    np.testing.assert_array_equal(sorted(np.concatenate([held for _, held in folds])), X.index)
+    np.testing.assert_array_equal(
+        sorted(np.concatenate([held for _, held in folds])), X.index
+    )
 
 
 def test_grouped_cv_scales_only_imputed_training_rows(monkeypatch):
@@ -40,7 +42,9 @@ def test_grouped_cv_scales_only_imputed_training_rows(monkeypatch):
     expected_means = []
     for fit_idx, _ in folds:
         fit_values = values[fit_idx]
-        expected_means.append(np.where(np.isnan(fit_values), np.nanmedian(fit_values), fit_values).mean())
+        expected_means.append(
+            np.where(np.isnan(fit_values), np.nanmedian(fit_values), fit_values).mean()
+        )
     np.testing.assert_allclose(fitted_means, expected_means)
     assert len(predictions) == len(y)
     np.testing.assert_allclose(probabilities.sum(axis=1), 1)

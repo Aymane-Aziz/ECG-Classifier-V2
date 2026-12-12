@@ -14,7 +14,6 @@ from .classical_tuning import load_grid_winners
 from .data.beat_dataset import PROJECT_ROOT
 from .data.split import record_splits
 
-
 CONFIDENCE_BINS = np.linspace(0, 1, 11)
 DISPLAY = {
     "logistic_regression_features": ("Logistic regression", "#a24f17"),
@@ -25,8 +24,14 @@ DISPLAY = {
 
 def top_label_calibration(y_true, probabilities, classes) -> dict:
     """Compute accuracy, confidence, and calibration from class probabilities."""
-    if probabilities.ndim != 2 or probabilities.shape != (len(y_true), len(classes)) or not len(y_true):
-        raise ValueError("Expected a nonempty probability matrix aligned to labels and classes.")
+    if (
+        probabilities.ndim != 2
+        or probabilities.shape != (len(y_true), len(classes))
+        or not len(y_true)
+    ):
+        raise ValueError(
+            "Expected a nonempty probability matrix aligned to labels and classes."
+        )
 
     top = probabilities.argmax(axis=1)
     confidence = probabilities[np.arange(len(top)), top]
@@ -53,20 +58,37 @@ def top_label_calibration(y_true, probabilities, classes) -> dict:
     }
 
 
-def plot_calibration(models: dict, beat_count: int, output: Path, *, population: str = "validation") -> None:
+def plot_calibration(
+    models: dict, beat_count: int, output: Path, *, population: str = "validation"
+) -> None:
     import matplotlib.pyplot as plt
 
     fig, (reliability, histogram) = plt.subplots(
-        2, 1, figsize=(8.5, 6.7), height_ratios=(3, 1), sharex=True, layout="constrained"
+        2,
+        1,
+        figsize=(8.5, 6.7),
+        height_ratios=(3, 1),
+        sharex=True,
+        layout="constrained",
     )
     reliability.plot([0, 1], [0, 1], "--", color="#65737c", label="Perfect calibration")
     for name, scores in models.items():
         label, color = DISPLAY[name]
         points = scores["reliability"]
-        reliability.plot(points["mean_confidence"], points["fraction_correct"], "o-", color=color, label=label)
-        histogram.stairs(scores["confidence_bin_counts"], CONFIDENCE_BINS, color=color, linewidth=2)
+        reliability.plot(
+            points["mean_confidence"],
+            points["fraction_correct"],
+            "o-",
+            color=color,
+            label=label,
+        )
+        histogram.stairs(
+            scores["confidence_bin_counts"], CONFIDENCE_BINS, color=color, linewidth=2
+        )
 
-    reliability.set_title(f"Top-label calibration on {beat_count:,} {population} beats", loc="left")
+    reliability.set_title(
+        f"Top-label calibration on {beat_count:,} {population} beats", loc="left"
+    )
     reliability.set_ylabel("Fraction predicted correctly")
     reliability.set(xlim=(0, 1.015), ylim=(0, 1.03))
     histogram.set_xticks(np.linspace(0, 1, 6))
@@ -77,6 +99,7 @@ def plot_calibration(models: dict, beat_count: int, output: Path, *, population:
         ax.spines[["top", "right"]].set_visible(False)
         ax.grid(axis="y", alpha=0.25)
         ax.set_axisbelow(True)
+    output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=180)
     plt.close(fig)
 
@@ -84,7 +107,9 @@ def plot_calibration(models: dict, beat_count: int, output: Path, *, population:
 def main() -> None:
     report_dir = PROJECT_ROOT / "reports" / "baseline"
     winners = load_grid_winners(report_dir / "grid-search.csv")
-    config = yaml.safe_load((PROJECT_ROOT / "configs" / "data.yaml").read_text(encoding="utf-8"))
+    config = yaml.safe_load(
+        (PROJECT_ROOT / "configs" / "data.yaml").read_text(encoding="utf-8")
+    )
     split_ids = record_splits(config)
     table = pd.read_parquet(
         PROJECT_ROOT / "data" / "processed" / "features.parquet",
@@ -93,8 +118,12 @@ def main() -> None:
     )
     train = table.loc[table["split"] == "train"]
     validation = table.loc[table["split"] == "validation"]
-    if set(train["record_id"]) != set(split_ids["train"]) or set(validation["record_id"]) != set(split_ids["validation"]):
-        raise ValueError("Feature table records differ from the configured training and validation splits.")
+    if set(train["record_id"]) != set(split_ids["train"]) or set(
+        validation["record_id"]
+    ) != set(split_ids["validation"]):
+        raise ValueError(
+            "Feature table records differ from the configured training and validation splits."
+        )
 
     metadata = ["split", "label", "record_id", "sample_index"]
     X_train = train.drop(columns=metadata)
@@ -104,10 +133,15 @@ def main() -> None:
         params = json.loads(winners[name]["params"])
         pipeline.set_params(**params).fit(X_train, train["label"])
         probabilities = pipeline.predict_proba(X_validation)
-        scores = top_label_calibration(validation["label"], probabilities, pipeline.classes_)
+        scores = top_label_calibration(
+            validation["label"], probabilities, pipeline.classes_
+        )
         models[name] = {"params": params, **scores}
-        print(f"{name}: ECE={scores['ece']:.4f}, log loss={scores['log_loss']:.4f}, "
-              f"confidence minus accuracy={scores['confidence_gap']:+.2%}", flush=True)
+        print(
+            f"{name}: ECE={scores['ece']:.4f}, log loss={scores['log_loss']:.4f}, "
+            f"confidence minus accuracy={scores['confidence_gap']:+.2%}",
+            flush=True,
+        )
 
     report = {
         "split": "validation",
@@ -123,7 +157,9 @@ def main() -> None:
     )
     figure = PROJECT_ROOT / "reports" / "figures" / "validation_calibration.png"
     plot_calibration(models, len(validation), figure)
-    print(f"Saved the validation calibration report and {figure.relative_to(PROJECT_ROOT)}")
+    print(
+        f"Saved the validation calibration report and {figure.relative_to(PROJECT_ROOT)}"
+    )
 
 
 if __name__ == "__main__":

@@ -66,7 +66,9 @@ def segment(
         crossed_start = start < 0
         crossed_end = stop > waveform.size
         if crossed_start or crossed_end:
-            boundary_drops.append(BoundaryDrop(sample_index, crossed_start, crossed_end))
+            boundary_drops.append(
+                BoundaryDrop(sample_index, crossed_start, crossed_end)
+            )
             continue
 
         windows.append(waveform[start:stop])

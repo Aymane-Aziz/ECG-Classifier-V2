@@ -11,7 +11,6 @@ from mlflow.tracking import MlflowClient
 from .classical_final import file_sha256
 from .data.beat_dataset import PROJECT_ROOT
 
-
 TRACKING_URI = "http://127.0.0.1:5000"
 EXPERIMENT_ID = "1"
 STAGE = "frozen_ds2"
@@ -29,9 +28,17 @@ def final_metrics(scores, calibration) -> dict:
         for key in ("ece", "log_loss", "mean_confidence", "confidence_gap"):
             metrics[f"{subset}_{key}"] = reliability[key]
 
-        by_class = {**result["per_class"], "Q": {**result["q"], "support": result["q"]["actual_count"]}}
+        by_class = {
+            **result["per_class"],
+            "Q": {**result["q"], "support": result["q"]["actual_count"]},
+        }
         for label, measures in by_class.items():
-            for key, name in (("precision", "precision"), ("recall", "recall"), ("f1-score", "f1"), ("support", "support")):
+            for key, name in (
+                ("precision", "precision"),
+                ("recall", "recall"),
+                ("f1-score", "f1"),
+                ("support", "support"),
+            ):
                 if measures[key] is not None:
                     metrics[f"{subset}_{name}_{label}"] = measures[key]
         metrics[f"{subset}_predicted_count_Q"] = result["q"]["predicted_count"]
@@ -48,17 +55,32 @@ def main() -> None:
     evaluation = json.loads(evaluation_path.read_text(encoding="utf-8"))
     calibration = json.loads(calibration_path.read_text(encoding="utf-8"))
     config_hash = file_sha256(frozen_path)
-    if evaluation["frozen_config_sha256"] != config_hash or calibration["frozen_config_sha256"] != config_hash:
+    if (
+        evaluation["frozen_config_sha256"] != config_hash
+        or calibration["frozen_config_sha256"] != config_hash
+    ):
         raise ValueError("The reports must match the frozen baseline configuration.")
-    if evaluation["subject_disjoint_excluded_records"] != calibration["subject_disjoint_excluded_records"]:
-        raise ValueError("The evaluation and calibration reports use different DS2 sensitivity subsets.")
+    if (
+        evaluation["subject_disjoint_excluded_records"]
+        != calibration["subject_disjoint_excluded_records"]
+    ):
+        raise ValueError(
+            "The evaluation and calibration reports use different DS2 sensitivity subsets."
+        )
 
     record_report = baseline_dir / "final-ds2-by-record.csv"
     top_label_plot = root / "reports" / "figures" / "ds2_calibration.png"
     class_plot = root / "reports" / "figures" / "ds2_class_calibration.png"
-    report_hashes = [file_sha256(path) for path in (
-        evaluation_path, calibration_path, record_report, top_label_plot, class_plot,
-    )]
+    report_hashes = [
+        file_sha256(path)
+        for path in (
+            evaluation_path,
+            calibration_path,
+            record_report,
+            top_label_plot,
+            class_plot,
+        )
+    ]
     report_id = sha256("".join(report_hashes).encode()).hexdigest()
 
     # The runner prints run IDs in plain text for redirected Windows consoles.
@@ -89,30 +111,43 @@ def main() -> None:
             continue
 
         scores = evaluation["models"][name]
-        diagnostics = {subset: calibration[subset]["models"][name] for subset in TEST_SETS}
+        diagnostics = {
+            subset: calibration[subset]["models"][name] for subset in TEST_SETS
+        }
         details = {
             "model": name,
             "freeze_tag": evaluation["freeze_tag"],
             "class_labels": evaluation["class_labels"],
             "macro_f1_labels": evaluation["macro_f1_labels"],
-            "subject_disjoint_excluded_records": evaluation["subject_disjoint_excluded_records"],
+            "subject_disjoint_excluded_records": evaluation[
+                "subject_disjoint_excluded_records"
+            ],
             "scores": scores,
             "calibration": diagnostics,
         }
-        with mlflow.start_run(experiment_id=EXPERIMENT_ID, run_name=f"{name}_final_ds2", tags=tags) as run:
-            mlflow.log_params({
-                **model_params,
-                "feature_count": len(frozen["feature_columns"]),
-                "score_labels": " ".join(evaluation["macro_f1_labels"]),
-                "excluded_sensitivity_records": " ".join(evaluation["subject_disjoint_excluded_records"]),
-            })
+        with mlflow.start_run(
+            experiment_id=EXPERIMENT_ID, run_name=f"{name}_final_ds2", tags=tags
+        ) as run:
+            mlflow.log_params(
+                {
+                    **model_params,
+                    "feature_count": len(frozen["feature_columns"]),
+                    "score_labels": " ".join(evaluation["macro_f1_labels"]),
+                    "excluded_sensitivity_records": " ".join(
+                        evaluation["subject_disjoint_excluded_records"]
+                    ),
+                }
+            )
             mlflow.log_metrics(final_metrics(scores, diagnostics))
             mlflow.log_dict(details, "ds2-report.json")
             mlflow.log_artifact(str(record_report))
             mlflow.log_artifact(str(top_label_plot))
             if name == calibration["class_reliability_model"]:
                 mlflow.log_artifact(str(class_plot))
-        print(f"Logged {name} in experiment {EXPERIMENT_ID}, run {run.info.run_id}", flush=True)
+        print(
+            f"Logged {name} in experiment {EXPERIMENT_ID}, run {run.info.run_id}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":
