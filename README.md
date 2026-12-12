@@ -6,7 +6,9 @@ This project is not a medical device and is not intended for clinical use.
 
 ## Day 1
 
-From the repository root in PowerShell with Python 3.12 installed:
+From the repository root in PowerShell, use Python 3.12 or 3.13. The
+SciPy pin in `requirements.txt` requires Python 3.12 or later. Check
+`python --version` before creating the environment.
 
 ```powershell
 python -m venv .venv
@@ -16,6 +18,9 @@ $env:PYTHONPATH = 'src'
 ```
 
 The command downloads the database to `data/raw/mitdb/`, prints record 100 metadata, and saves the first ten seconds of the configured lead with reference annotation symbols to `reports/figures/record_100_mlii.png`. Omit `--download` to use the local files.
+
+In VS Code, use **Python: Select Interpreter** to select
+`.venv\Scripts\python.exe` for this workspace.
 
 ## Day 2 inventory
 
