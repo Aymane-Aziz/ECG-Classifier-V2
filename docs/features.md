@@ -11,12 +11,20 @@
 | `morph_max` | Morphology | Highest voltage in the window, in mV | Current beat window only | Captures the highest point of the waveform. |
 | `morph_min` | Morphology | Lowest voltage in the window, in mV | Current beat window only | Captures the lowest point of the waveform. |
 | `morph_peak_to_peak` | Morphology | `morph_max − morph_min` in mV | Current beat window only | Measures the full voltage swing. |
+| `morph_r_amplitude` | Morphology | Signed voltage at the saved annotation, at the zero-based index `pre_samples`, in mV | Current beat window only | Captures the size and direction of the deflection at the aligned reference point. |
+| `morph_mean` | Morphology | Average voltage in mV | Current beat window only | Describes the overall voltage level, including baseline offset. |
+| `morph_std` | Morphology | Population standard deviation in mV | Current beat window only | Measures how much the voltage varies around its mean. |
+| `morph_skewness` | Morphology | Mean cubed standardized voltage | Current beat window only | Describes asymmetry in the distribution of voltages. |
+| `morph_kurtosis` | Morphology | Mean fourth power of standardized voltage minus 3 | Current beat window only | Highlights how strongly large deviations contribute to the distribution of voltages. |
+| `morph_energy` | Morphology | Sum of squared voltages in mV² | Current beat window only | Gives larger deflections more weight. |
+| `morph_abs_area` | Morphology | Trapezoidal integral of the absolute voltage in mV·s | Current beat window only | Measures voltage magnitude accumulated over the window. |
 
 The MIT-BIH recordings used here are sampled at 360 Hz. We checked the archived indices against the raw beat annotations for all 44 included recordings. Segmentation dropped 28 beats at recording edges and zero between retained beats. The first retained beat in each recording has `NaN` for `rr_pre`, the last has `NaN` for `rr_post`, and the ratio is `NaN` at both edges.
 
 The local average starts at the third retained beat, when the gap between the first two beats is available. Each ratio is `NaN` if either input is missing. The rolling average uses only past beats, so it is available without calculating statistics across the whole recording.
 
 The morphology features use the raw millivolt samples in each beat window. They use no normalization based on a whole recording or patient.
+Skewness and excess kurtosis are set to zero for a flat window, where standardization is undefined.
 
 ## Previous RR interval by class
 
