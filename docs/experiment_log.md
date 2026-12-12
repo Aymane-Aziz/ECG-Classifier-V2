@@ -152,3 +152,23 @@ The [calibration report](../reports/baseline/final-ds2-calibration.json) contain
 ![Top-label reliability and confidence histogram on patient-disjoint DS2](../reports/figures/ds2_calibration.png)
 
 ![Logistic regression class-wise reliability on patient-disjoint DS2](../reports/figures/ds2_class_calibration.png)
+
+### Classical baseline summary
+
+All three models used the `baseline-frozen` recipe and the same 42,269 training beats. On the published DS2 benchmark, logistic regression had the highest four-class macro-F1 (**0.6086**) and Random Forest had the highest accuracy (**89.53%**). Logistic regression also led on the patient-disjoint subset (**0.6130** macro-F1). Excluding record `202` changed each model's macro-F1 by less than 0.005.
+
+| DS2 class | Actual beats | Logistic regression P / R / F1 | Random Forest P / R / F1 | HistGradientBoosting P / R / F1 |
+| --- | ---: | ---: | ---: | ---: |
+| N | 44,245 | 98.16 / 84.64 / 90.90 | 95.99 / 92.41 / 94.17 | 96.70 / 91.01 / 93.77 |
+| S | 1,837 | 46.50 / 61.84 / 53.08 | 47.61 / 13.55 / 21.10 | 45.33 / 26.18 / 33.20 |
+| V | 3,220 | 86.78 / 89.07 / 87.91 | 91.95 / 94.35 / 93.13 | 88.92 / 96.74 / 92.67 |
+| F | 388 | 6.18 / 91.24 / 11.57 | 9.78 / 82.47 / 17.48 | 6.68 / 60.05 / 12.02 |
+| Q | 7 | 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 |
+
+P, R, and F1 are precision, recall, and F1 as percentages. The dominant errors differed by model. Logistic regression caught 354 of the 388 F beats and also labeled 5,126 N beats as F, which drove F precision down to 6.18%. The two tree models often predicted N for an actual S beat: 1,536 times for Random Forest and 1,228 times for HistGradientBoosting. HistGradientBoosting caught the most V beats, with 96.74% recall. All three missed the seven Q beats.
+
+Random Forest had the lowest DS2 ECE (0.0404) and log loss (0.2435). The class-wise calibration plot exposed a different issue for logistic regression: on the patient-disjoint set, its highest F-probability bin averaged 91.29% predicted and 7.30% observed.
+
+For the CNN, the primary classical reference is **0.6130 patient-disjoint macro-F1** on the same four scored classes, with **0.6086** on the published benchmark. The per-class comparison should track the trade-off between detecting S and F beats and producing false positives. Keep the training records, test subsets, and metric definitions fixed for that comparison.
+
+The [MLflow experiment](http://127.0.0.1:5000/#/experiments/1) contains one final run per model with the tag `stage=frozen_ds2`. Each run logs the scores and calibration metrics for both test sets and includes its confusion matrices and reliability points in `ds2-report.json`. Run `python -m ecg.classical_final_tracking` with `src` on `PYTHONPATH` and the local server running to log the saved reports. The command reuses completed runs for the same reports.
