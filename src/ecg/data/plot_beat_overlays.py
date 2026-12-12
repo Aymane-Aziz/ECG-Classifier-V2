@@ -11,7 +11,6 @@ from matplotlib.lines import Line2D
 from numpy.random import Generator
 from numpy.typing import NDArray
 
-
 AAMI_CLASSES = ("N", "S", "V", "F", "Q")
 TRACE_COLOR = "#26748d"
 MEAN_COLOR = "#9b351d"
@@ -30,8 +29,12 @@ def select_rows(
 
     candidate_ids = record_ids[rows]
     records = rng.permutation(np.unique(candidate_ids))
-    groups = [rng.permutation(rows[candidate_ids == record_id]) for record_id in records]
-    interleaved = (row for batch in zip_longest(*groups) for row in batch if row is not None)
+    groups = [
+        rng.permutation(rows[candidate_ids == record_id]) for record_id in records
+    ]
+    interleaved = (
+        row for batch in zip_longest(*groups) for row in batch if row is not None
+    )
     return np.fromiter(islice(interleaved, limit), dtype=np.intp)
 
 
@@ -66,7 +69,9 @@ def plot_overlays(
             ax.plot(time_ms, displayed.T, color=TRACE_COLOR, alpha=0.25, linewidth=0.7)
             ax.plot(time_ms, displayed.mean(axis=0), color=MEAN_COLOR, linewidth=2)
         recording_count = np.unique(record_ids[rows]).size
-        ax.set_title(f"{label}  ·  {rows.size} beats from {recording_count} records", loc="left")
+        ax.set_title(
+            f"{label}  ·  {rows.size} beats from {recording_count} records", loc="left"
+        )
         ax.set_xlim(time_ms[0], time_ms[-1])
         ax.tick_params(labelbottom=True, labelleft=True)
         ax.grid(alpha=0.2)
@@ -76,7 +81,9 @@ def plot_overlays(
     axes["legend"].legend(
         handles=[
             Line2D([], [], color=TRACE_COLOR, alpha=0.55, label="Individual beat"),
-            Line2D([], [], color=MEAN_COLOR, linewidth=2, label="Mean of displayed beats"),
+            Line2D(
+                [], [], color=MEAN_COLOR, linewidth=2, label="Mean of displayed beats"
+            ),
             Line2D([], [], color=ANCHOR_COLOR, linestyle="--", label="Annotation"),
         ],
         loc="center",
@@ -95,7 +102,9 @@ def main() -> None:
     config_path = project_root / "configs" / "data.yaml"
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     processed = project_root / "data" / "processed"
-    metadata = json.loads((processed / "beats_metadata.json").read_text(encoding="utf-8"))
+    metadata = json.loads(
+        (processed / "beats_metadata.json").read_text(encoding="utf-8")
+    )
     with np.load(processed / "beats.npz", allow_pickle=False) as data:
         record_ids = data["record_ids"]
         development = np.isin(record_ids, config["splits"]["ds1"])
@@ -103,10 +112,17 @@ def main() -> None:
         classes = data["classes"][development]
 
     anchor = metadata["segmentation"]["pre_samples"]
-    time_ms = (np.arange(waveforms.shape[1]) - anchor) * (1000 / metadata["sampling_rate_hz"])
+    time_ms = (np.arange(waveforms.shape[1]) - anchor) * (
+        1000 / metadata["sampling_rate_hz"]
+    )
     output_path = project_root / "reports" / "figures" / "ds1_beat_overlays.png"
     plot_overlays(
-        waveforms, record_ids[development], classes, time_ms, output_path, lead=metadata["lead"]
+        waveforms,
+        record_ids[development],
+        classes,
+        time_ms,
+        output_path,
+        lead=metadata["lead"],
     )
     print(f"Saved {output_path.relative_to(project_root)}")
 

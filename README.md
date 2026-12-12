@@ -4,9 +4,27 @@ An educational machine learning project using the [MIT-BIH Arrhythmia Database](
 
 This project is not a medical device and is not intended for clinical use.
 
+## Baseline
+
+The classical models use 40 RR, morphology, and wavelet features. Each model was fitted on 42,269 training beats using the [frozen baseline configuration](configs/baseline-frozen.yaml).
+
+The published DS2 benchmark contains 49,697 beats. The patient-disjoint result uses the same predictions with record `202` excluded, leaving 47,561 beats.
+
+| Model | DS2 accuracy | DS2 macro-F1 | Patient-disjoint accuracy | Patient-disjoint macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Logistic regression | 84.12% | **0.6086** | 84.11% | **0.6130** |
+| Random Forest | **89.53%** | 0.5647 | **89.19%** | 0.5622 |
+| HistGradientBoosting | 88.73% | 0.5791 | 88.53% | 0.5789 |
+
+Macro-F1 averages `N`, `S`, `V`, and `F`. The evaluation reports `Q` separately. DS2 contains only **seven Q beats**, and all three models missed all seven, so the observed Q recall is based on a very small sample. [Per-class results and confusion matrices](reports/baseline/final-ds2.json) · [Experiment summary](docs/experiment_log.md#classical-baseline-summary)
+
+With GNU Make, the project Python environment active, and the raw records under `data/raw/mitdb`, run `make data && make features && make baseline`. This rebuilds the dataset, feature table, tuning and ablation reports, and frozen DS2 results. The build also generates the validation and DS2 calibration plots. MLflow tracking runs through separate commands.
+
 ## Day 1
 
-From the repository root in PowerShell with Python 3.12 installed:
+From the repository root in PowerShell, use Python 3.12 or 3.13. The
+SciPy pin in `requirements.txt` requires Python 3.12 or later. Check
+`python --version` before creating the environment.
 
 ```powershell
 python -m venv .venv
@@ -16,6 +34,9 @@ $env:PYTHONPATH = 'src'
 ```
 
 The command downloads the database to `data/raw/mitdb/`, prints record 100 metadata, and saves the first ten seconds of the configured lead with reference annotation symbols to `reports/figures/record_100_mlii.png`. Omit `--download` to use the local files.
+
+In VS Code, use **Python: Select Interpreter** to select
+`.venv\Scripts\python.exe` for this workspace.
 
 ## Day 2 inventory
 

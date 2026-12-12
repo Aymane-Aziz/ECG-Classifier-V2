@@ -6,7 +6,6 @@ from pathlib import Path
 
 import yaml
 
-
 EXPECTED_SIZES = {"ds1": 22, "ds2": 22, "excluded": 4}
 
 

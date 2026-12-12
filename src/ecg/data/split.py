@@ -8,7 +8,6 @@ import numpy as np
 import yaml
 from numpy.typing import NDArray
 
-
 PRIMARY_SPLITS = ("train", "validation", "test")
 SENSITIVITY_SPLIT = "test_subject_disjoint"
 
@@ -19,10 +18,14 @@ def record_splits(config: dict) -> dict[str, tuple[str, ...]]:
     ds1 = set(settings["ds1"])
     validation = set(settings["validation"])
     if not validation <= ds1:
-        raise ValueError(f"Validation IDs outside DS1: {', '.join(sorted(validation - ds1))}")
+        raise ValueError(
+            f"Validation IDs outside DS1: {', '.join(sorted(validation - ds1))}"
+        )
 
     groups = {
-        "train": tuple(record_id for record_id in settings["ds1"] if record_id not in validation),
+        "train": tuple(
+            record_id for record_id in settings["ds1"] if record_id not in validation
+        ),
         "validation": tuple(settings["validation"]),
         "test": tuple(settings["ds2"]),
     }
@@ -44,19 +47,27 @@ def record_splits(config: dict) -> dict[str, tuple[str, ...]]:
             patients[patient][group].append(record_id)
 
     overlaps = {
-        patient: {group: sorted(record_ids) for group, record_ids in memberships.items()}
+        patient: {
+            group: sorted(record_ids) for group, record_ids in memberships.items()
+        }
         for patient, memberships in patients.items()
         if len(memberships) > 1
     }
     expected = config["benchmark_patient_overlaps"]
     if overlaps != expected:
-        raise ValueError(f"Patient overlaps differ from the benchmark exception: {overlaps!r}")
+        raise ValueError(
+            f"Patient overlaps differ from the benchmark exception: {overlaps!r}"
+        )
 
     overlapping_test_ids = {
-        record_id for memberships in overlaps.values() for record_id in memberships.get("test", ())
+        record_id
+        for memberships in overlaps.values()
+        for record_id in memberships.get("test", ())
     }
     groups[SENSITIVITY_SPLIT] = tuple(
-        record_id for record_id in groups["test"] if record_id not in overlapping_test_ids
+        record_id
+        for record_id in groups["test"]
+        if record_id not in overlapping_test_ids
     )
     return groups
 
@@ -66,10 +77,14 @@ def beat_masks(
 ) -> dict[str, NDArray[np.bool_]]:
     """Select beat rows by their recording and check primary split coverage."""
     masks = {group: np.isin(record_ids, ids) for group, ids in groups.items()}
-    membership_count = np.count_nonzero([masks[group] for group in PRIMARY_SPLITS], axis=0)
+    membership_count = np.count_nonzero(
+        [masks[group] for group in PRIMARY_SPLITS], axis=0
+    )
     unassigned = np.unique(record_ids[membership_count != 1])
     if unassigned.size:
-        raise ValueError(f"Records must belong to exactly one primary split: {', '.join(unassigned)}")
+        raise ValueError(
+            f"Records must belong to exactly one primary split: {', '.join(unassigned)}"
+        )
     return masks
 
 
@@ -86,7 +101,9 @@ def main() -> None:
     expected_ids = set().union(*(groups[group] for group in PRIMARY_SPLITS))
     missing_ids = expected_ids - set(record_ids)
     if missing_ids:
-        raise ValueError(f"Configured records missing from beats.npz: {', '.join(sorted(missing_ids))}")
+        raise ValueError(
+            f"Configured records missing from beats.npz: {', '.join(sorted(missing_ids))}"
+        )
     masks = beat_masks(record_ids, groups)
     report = project_root / "reports" / "split_class_counts.csv"
     labels = dict.fromkeys(config["symbol_to_aami"].values())

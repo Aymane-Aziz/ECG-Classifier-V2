@@ -41,9 +41,14 @@ def run_cv(setup, seed, folds, X, y, record_ids, patients, labels, forest):
         held_out_count[held_out] += 1
 
         fold_rows = score_rows(
-            y[held_out], predictions[held_out], labels,
-            setup=setup, split_seed=seed, fold=fold,
-            train_beats=len(train), held_out_beats=len(held_out),
+            y[held_out],
+            predictions[held_out],
+            labels,
+            setup=setup,
+            split_seed=seed,
+            fold=fold,
+            train_beats=len(train),
+            held_out_beats=len(held_out),
             held_out_records=" ".join(np.unique(record_ids[held_out])),
             overlapping_patients=overlap,
         )
@@ -52,23 +57,39 @@ def run_cv(setup, seed, folds, X, y, record_ids, patients, labels, forest):
         for row in fold_rows:
             row["train_class_support"] = train_support.get(row["class"], 0)
         rows.extend(fold_rows)
-        print(f"{setup} seed={seed} fold={fold}: macro-F1={fold_rows[0]['macro_f1']:.4f}", flush=True)
+        print(
+            f"{setup} seed={seed} fold={fold}: macro-F1={fold_rows[0]['macro_f1']:.4f}",
+            flush=True,
+        )
 
     if not np.all(held_out_count == 1):
         raise ValueError("Every DS1 beat must be held out once per CV run")
     pooled_rows = score_rows(
-        y, predictions, labels, setup=setup, split_seed=seed, fold="pooled",
-        train_beats=None, held_out_beats=len(y), held_out_records=None,
-        overlapping_patients=None, train_class_support=None,
+        y,
+        predictions,
+        labels,
+        setup=setup,
+        split_seed=seed,
+        fold="pooled",
+        train_beats=None,
+        held_out_beats=len(y),
+        held_out_records=None,
+        overlapping_patients=None,
+        train_class_support=None,
     )
-    print(f"{setup} seed={seed}: pooled macro-F1={pooled_rows[0]['macro_f1']:.4f}", flush=True)
+    print(
+        f"{setup} seed={seed}: pooled macro-F1={pooled_rows[0]['macro_f1']:.4f}",
+        flush=True,
+    )
     return rows + pooled_rows
 
 
 def main():
     root = Path(__file__).resolve().parents[2]
     config = yaml.safe_load((root / "configs/data.yaml").read_text(encoding="utf-8"))
-    experiment = yaml.safe_load((root / "configs/leakage.yaml").read_text(encoding="utf-8"))
+    experiment = yaml.safe_load(
+        (root / "configs/leakage.yaml").read_text(encoding="utf-8")
+    )
     groups = record_splits(config)
     with np.load(root / "data/processed/beats.npz", allow_pickle=False) as archive:
         all_record_ids = archive["record_ids"]
@@ -90,11 +111,33 @@ def main():
     rows = []
     for seed in experiment["random_split_seeds"]:
         splitter = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
-        rows.extend(run_cv("random_beat", seed, splitter.split(X, y),
-                           X, y, record_ids, patients, labels, forest))
+        rows.extend(
+            run_cv(
+                "random_beat",
+                seed,
+                splitter.split(X, y),
+                X,
+                y,
+                record_ids,
+                patients,
+                labels,
+                forest,
+            )
+        )
     splitter = StratifiedGroupKFold(n_splits=n_splits)
-    rows.extend(run_cv("patient_grouped", None, splitter.split(X, y, groups=patients),
-                       X, y, record_ids, patients, labels, forest))
+    rows.extend(
+        run_cv(
+            "patient_grouped",
+            None,
+            splitter.split(X, y, groups=patients),
+            X,
+            y,
+            record_ids,
+            patients,
+            labels,
+            forest,
+        )
+    )
 
     report = root / "reports/leakage_results.csv"
     with report.open("w", encoding="utf-8", newline="") as stream:

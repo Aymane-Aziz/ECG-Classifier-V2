@@ -54,7 +54,9 @@ def build_dataset(config: dict, raw_dir: Path, output_dir: Path) -> dict:
         }
 
     if len(sampling_rates) != 1:
-        raise ValueError("Expected one shared sampling rate across the selected records")
+        raise ValueError(
+            "Expected one shared sampling rate across the selected records"
+        )
 
     metadata = {
         "lead": lead,
@@ -64,8 +66,12 @@ def build_dataset(config: dict, raw_dir: Path, output_dir: Path) -> dict:
         "excluded_record_ids": splits["excluded"],
         "retained_beats": len(classes),
         "class_counts": dict(Counter(classes)),
-        "skipped_non_beats": sum(row["skipped_non_beats"] for row in record_counts.values()),
-        "boundary_drop_count": sum(row["boundary_drop_count"] for row in record_counts.values()),
+        "skipped_non_beats": sum(
+            row["skipped_non_beats"] for row in record_counts.values()
+        ),
+        "boundary_drop_count": sum(
+            row["boundary_drop_count"] for row in record_counts.values()
+        ),
         "records": record_counts,
     }
 
@@ -83,7 +89,9 @@ def build_dataset(config: dict, raw_dir: Path, output_dir: Path) -> dict:
         with archive.open("rb") as stream:
             metadata["archive_sha256"] = file_digest(stream, "sha256").hexdigest()
         metadata_path = Path(temp_dir) / "beats_metadata.json"
-        metadata_path.write_text(json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        metadata_path.write_text(
+            json.dumps(metadata, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
         archive.replace(output_dir / archive.name)
         metadata_path.replace(output_dir / metadata_path.name)
 

@@ -45,7 +45,9 @@ def plot_record(record: ECGRecord, output_path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--download", action="store_true", help="Download MIT-BIH first.")
+    parser.add_argument(
+        "--download", action="store_true", help="Download MIT-BIH first."
+    )
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parents[3]
