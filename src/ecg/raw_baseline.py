@@ -1,13 +1,12 @@
 """Fit and compare two baselines on the raw beat windows."""
 
-import json
-
 import yaml
 from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+from .baseline_log import BASELINE_LOG, save_validation_metrics
 from .data.beat_dataset import PROJECT_ROOT, load_beat_split
 from .evaluate import evaluate_predictions
 
@@ -49,12 +48,8 @@ def main() -> None:
                 f"  {scores['f1-score']:6.4f}  {int(scores['support']):7,}"
             )
 
-    log = PROJECT_ROOT / "reports" / "baseline-logs.json"
-    log.write_text(
-        json.dumps({"split": validation.split, "models": results}, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    print(f"\nSaved {log.relative_to(PROJECT_ROOT)}")
+    save_validation_metrics(results)
+    print(f"\nSaved {BASELINE_LOG.relative_to(PROJECT_ROOT)}")
 
 
 if __name__ == "__main__":
