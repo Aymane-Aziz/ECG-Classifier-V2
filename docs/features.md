@@ -12,3 +12,21 @@
 The MIT-BIH recordings used here are sampled at 360 Hz. We checked the archived indices against the raw beat annotations for all 44 included recordings. Segmentation dropped 28 beats at recording edges and zero between retained beats. The first retained beat in each recording has `NaN` for `rr_pre`, the last has `NaN` for `rr_post`, and the ratio is `NaN` at both edges.
 
 The local average starts at the third retained beat, when the gap between the first two beats is available. Each ratio is `NaN` if either input is missing. The rolling average uses only past beats, so it is available without calculating statistics across the whole recording.
+
+## Previous RR interval by class
+
+The training split provided 42,251 usable intervals after excluding the first retained beat of each of its 18 recordings.
+
+| Class | Usable intervals | Median `rr_pre` (s) |
+| --- | ---: | ---: |
+| N | 38,143 | 0.758 |
+| S | 730 | 0.471 |
+| V | 2,986 | 0.514 |
+| F | 384 | 0.583 |
+| Q | 8 | 0.778 |
+
+As predicted, S beats had a shorter median interval than N beats. V beats also had a shorter median than N, and the middle halves of the S and V distributions overlap. A short previous interval may help distinguish an early beat from N, while beat shape and other timing features may help distinguish S from V. The Q estimate is based on eight intervals.
+
+![Training box plots of the previous RR interval for each beat class](../reports/figures/training_rr_pre_by_class.png)
+
+With `src` on `PYTHONPATH`, run `python -m ecg.plot_rr_pre` to regenerate the plot.
