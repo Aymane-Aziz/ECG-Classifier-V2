@@ -23,8 +23,16 @@ def compute_rr_intervals(
     if rr_pre.le(0).any():
         raise ValueError("Expected distinct beat sample indices within each recording.")
 
+    # Shift within each record so the current beat's rr_pre stays out of its reference.
+    local_avg_rr = rr_pre.groupby(sorted_beats["record_id"]).transform(
+        lambda intervals: intervals.shift(1).rolling(window=10, min_periods=1).mean()
+    )
+
     return pd.DataFrame({
         "rr_pre": rr_pre,
         "rr_post": rr_post,
         "rr_pre_over_post": rr_pre / rr_post,
+        "local_avg_rr": local_avg_rr,
+        "rr_pre_over_local_avg": rr_pre / local_avg_rr,
+        "rr_post_over_local_avg": rr_post / local_avg_rr,
     }).sort_index()
