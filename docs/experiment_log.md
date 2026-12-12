@@ -116,3 +116,19 @@ The [validation calibration report](../reports/baseline/validation-calibration.j
 The `baseline-frozen` tag records the [frozen baseline configuration](../configs/baseline-frozen.yaml) and the pipeline code for the final DS2 evaluation. The configuration lists all 40 feature columns, the selected settings for each model, the beat archive fingerprint, and the train, validation, and test split names. It fixes the four-class macro-F1 score and separate Q reporting.
 
 Fit each pipeline on the 18 configured training recordings. Score the published DS2 benchmark, then use the same fitted model's predictions to score the patient-disjoint subset with record `202` excluded. The split definitions and patient exception come from [the data configuration](../configs/data.yaml).
+
+### Frozen DS2 evaluation
+
+Each frozen pipeline was fitted on 42,269 training beats. Validation accuracy reproduced the rehearsal results. The full DS2 benchmark contains 49,697 beats from 22 records. Filtering the saved predictions to remove the 2,136 beats from record `202` leaves 47,561 beats from 21 patient-disjoint records.
+
+| Model | DS2 accuracy | DS2 macro-F1 | Patient-disjoint accuracy | Patient-disjoint macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Logistic regression | 84.12% | 0.6086 | 84.11% | 0.6130 |
+| Random Forest | 89.53% | 0.5647 | 89.19% | 0.5622 |
+| HistGradientBoosting | 88.73% | 0.5791 | 88.53% | 0.5789 |
+
+Logistic regression had the highest four-class macro-F1 on both sets and recovered 61.84% of the 1,837 S beats on full DS2. Random Forest had the highest accuracy and recovered 13.55% of S beats. HistGradientBoosting recovered 26.18% of S beats. Removing `202` changed macro-F1 by less than 0.005 for each model.
+
+The [final evaluation report](../reports/baseline/final-ds2.json) contains per-class metrics and counts, separate Q results, and raw and row-normalized confusion matrices. Rows represent actual labels, columns represent predictions, and rows with no actual examples have zero entries in the normalized matrix. The [per-record CSV](../reports/baseline/final-ds2-by-record.csv) lists DS2 accuracy and V recall alongside the beat counts for each recording. V recall is blank when a recording contains zero V beats.
+
+Run `python -m ecg.classical_final` with `src` on `PYTHONPATH` to regenerate the reports. The command reuses the saved `data/processed/baseline_final_predictions.parquet` when the frozen inputs match.
