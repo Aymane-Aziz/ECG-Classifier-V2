@@ -61,3 +61,17 @@ The search evaluated 15 settings across the same five patient-grouped training f
 HistGradientBoosting came first as expected, and Random Forest moved ahead of logistic regression. The two tree models were only about 0.001 apart, much smaller than their fold-to-fold variation. The hardest-class and feature-group hypotheses will be checked with the selected settings during the ablation.
 
 The [candidate report](../reports/baseline/grid-search.csv) contains all 75 fold scores. To regenerate it, run `python -m ecg.classical_tuning` with `src` on `PYTHONPATH` after building the feature table.
+
+## Week 2 Day 5 feature ablation
+
+The ablation used the same five patient-grouped training folds and the winning HistGradientBoosting settings (`learning_rate=0.05`, `max_depth=4`, `max_iter=200`) for every feature set. Macro-F1 averages N, S, V, and F. S recall uses all 730 held-out S beats across the five folds.
+
+| Feature set | Features | Mean macro-F1 ± fold SD | Pooled S recall |
+| --- | ---: | ---: | ---: |
+| RR only | 6 | 0.3989 ± 0.0663 | 20.27% (148/730) |
+| Morphology and wavelets | 34 | 0.3975 ± 0.0927 | 5.75% (42/730) |
+| All features | 40 | 0.4829 ± 0.0958 | 20.55% (150/730) |
+
+Adding RR to morphology and wavelets correctly classified 108 more S beats, raising pooled S recall by 14.79 percentage points. The improvement appeared in four folds, with 78 additional correct S predictions in fold 4. The two feature sets used separately were nearly tied on mean macro-F1, so the expected 0.05 advantage for morphology and wavelets did not appear. All three feature sets correctly classified zero of the 384 F beats.
+
+The [ablation report](../reports/baseline/feature-ablation.csv) contains fold and pooled metrics, class counts, and Q results. Run `python -m ecg.classical_ablation` with `src` on `PYTHONPATH` after the grid search to regenerate it.
