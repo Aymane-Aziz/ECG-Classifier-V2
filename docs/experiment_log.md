@@ -189,3 +189,9 @@ Ruff 0.17.7 passed lint and format checks on `src` and `tests`. `pip check` pass
 - Compute one global mean and standard deviation from the training beats. Apply those same statistics to both training and validation beats inside the Dataset.
 - Train with unweighted cross-entropy across all five classes.
 - Use validation macro-F1 over N, S, and V for early stopping. Log validation loss and per-class results separately, including F recall and its support of 30 beats.
+
+## Week 3 Day 2 CNN hypothesis
+
+The morphology-and-wavelet HistGradientBoosting pipeline used the 34 features and winning settings from the Week 2 ablation. Fitting it on the 42,269 training beats and scoring the same 8,739 validation beats planned for the CNN gave 0.363 macro-F1 over N, S, and V. S recall was 1.9% (4/214) and V recall was 61.7% (494/801). V precision was 24.7%. [Week 2 feature ablation](../reports/baseline/feature-ablation.csv)
+
+Before training, the working prediction for the first CNN is about 0.50 validation macro-F1, 5–10% S recall, and 70–80% V recall. The CNN can learn patterns from the waveform, and V has more training examples than S. The expected gain on S is smaller because the input is a single beat window and S accounted for only 1.7% of training beats. Compare recall alongside precision and F1 for both classes.
