@@ -182,3 +182,10 @@ All 15 grid-search candidates and 18 feature-ablation rows matched exactly, as d
 Refitting the tuned models on the five grouped folds reproduced all 18 metric rows in the MLflow export, including the pooled row for each model. The replay used the existing export for comparison and read the tuned settings from the saved grid report.
 
 Ruff 0.17.7 passed lint and format checks on `src` and `tests`. `pip check` passed and pytest passed all 24 tests. In a separate copy, removing record grouping from the rolling RR average made the independence test fail on `rr_local_avg`. The test passed again after restoring the grouping. A regression test covers the clean-build fix that creates the calibration plot's output directory.
+
+## Week 3 CNN protocol
+
+- Reuse the Week 2 training and validation records. Use validation to choose the best epoch and configuration. Keep DS2 sealed until after the Week 4 freeze.
+- Compute one global mean and standard deviation from the training beats. Apply those same statistics to both training and validation beats inside the Dataset.
+- Train with unweighted cross-entropy across all five classes.
+- Use validation macro-F1 over N, S, and V for early stopping. Log validation loss and per-class results separately, including F recall and its support of 30 beats.
