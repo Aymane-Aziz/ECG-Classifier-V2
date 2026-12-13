@@ -1,6 +1,8 @@
 import torch
 from torch.utils.data import Dataset
 
+from .beat_dataset import load_beat_split
+
 CLASS_ORDER = ("N", "S", "V", "F", "Q")
 CLASS_TO_INDEX = {label: index for index, label in enumerate(CLASS_ORDER)}
 
@@ -26,3 +28,13 @@ class BeatDataset(Dataset):
         target = torch.tensor(class_index, dtype=torch.long)
 
         return waveform, target
+    
+def build_train_val_datasets():
+    train = load_beat_split("train")
+    validation = load_beat_split("validation")
+    
+    norm = (train.beats.mean(), train.beats.std())
+    train_dataset = BeatDataset(train.beats, train.labels, train.record_ids, norm)
+    validation_dataset = BeatDataset(validation.beats, validation.labels, validation.record_ids, norm)
+
+    return train_dataset, validation_dataset, norm
