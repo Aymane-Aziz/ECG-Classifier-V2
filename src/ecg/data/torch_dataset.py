@@ -3,6 +3,10 @@ from torch.utils.data import Dataset
 
 from .beat_dataset import load_beat_split
 
+from torch.utils.data import Dataset, DataLoader
+
+
+
 CLASS_ORDER = ("N", "S", "V", "F", "Q")
 CLASS_TO_INDEX = {label: index for index, label in enumerate(CLASS_ORDER)}
 
@@ -38,3 +42,12 @@ def build_train_val_datasets():
     validation_dataset = BeatDataset(validation.beats, validation.labels, validation.record_ids, norm)
 
     return train_dataset, validation_dataset, norm
+
+def build_train_val_loaders(batch_size):
+    train_dataset, validation_dataset, norm = build_train_val_datasets()
+    
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True , num_workers=0)
+    validation_loader = DataLoader(validation_dataset, batch_size=batch_size, shuffle=False , num_workers=0)
+
+    return train_loader, validation_loader, norm
+    
