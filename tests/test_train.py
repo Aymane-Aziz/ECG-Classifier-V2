@@ -87,7 +87,7 @@ def test_fit_from_config_repeats_metrics_with_the_same_seed(monkeypatch, tmp_pat
     monkeypatch.setattr(
         torch_dataset,
         "build_train_val_datasets",
-        lambda: (dataset, dataset, (0.0, 1.0)),
+        lambda **_paths: (dataset, dataset, (0.0, 1.0)),
     )
     config = {
         "seed": 42,

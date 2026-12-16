@@ -20,6 +20,17 @@ Macro-F1 averages `N`, `S`, `V`, and `F`. The evaluation reports `Q` separately.
 
 With GNU Make, the project Python environment active, and the raw records under `data/raw/mitdb`, run `make data && make features && make baseline`. This rebuilds the dataset, feature table, tuning and ablation reports, and frozen DS2 results. The build also generates the validation and DS2 calibration plots. MLflow tracking runs through separate commands.
 
+## CNN training
+
+Once the beat archive and PyTorch environment are ready, run `make train` with the project Python environment active. Use `make train CNN_CONFIG=configs/your_config.yaml` to choose another config. In PowerShell, run the same entry point directly.
+
+```powershell
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -m ecg.train --config configs/cnn_base.yaml
+```
+
+Data and output paths in the YAML are relative to the repository root, and absolute paths also work. Each run gets a directory under `data/runs/` by default, with its config snapshot, epoch history, best and last checkpoints, validation metrics, and learning curves. The validation report uses the selected checkpoint and includes precision, recall, F1, and support for each class.
+
 ## Day 1
 
 From the repository root in PowerShell, use Python 3.12 or 3.13. The

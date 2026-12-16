@@ -3,24 +3,28 @@
 import csv
 import random
 import subprocess
+from argparse import ArgumentParser
 from dataclasses import dataclass
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 from time import perf_counter
 
 import numpy as np
 import torch
+import yaml
 from numpy.typing import NDArray
 from torch import nn
 from torch.nn.functional import cross_entropy
 from torch.optim import AdamW, Optimizer
 from torch.utils.data import DataLoader
 
+from .cnn_config import load_config, resolve_device
 from .data.beat_dataset import PROJECT_ROOT
 from .data.torch_dataset import CLASS_ORDER, build_train_val_loaders
 from .early_stopping import EarlyStopping
 from .evaluate import evaluate_predictions
 from .models.cnn1d import CNN1D
+from .training_report import write_run_report
 
 CNN_MONITOR_LABELS = ("N", "S", "V")
 
@@ -71,8 +75,11 @@ def fit_from_config(
         lr=optimizer_config["learning_rate"],
         weight_decay=optimizer_config["weight_decay"],
     )
+    data_paths = {
+        key: PROJECT_ROOT / value for key, value in config.get("data", {}).items()
+    }
     train_loader, validation_loader, norm = build_train_val_loaders(
-        config["training"]["batch_size"], generator=shuffle_generator
+        config["training"]["batch_size"], generator=shuffle_generator, **data_paths
     )
     return fit(
         model,
@@ -142,7 +149,8 @@ def fit(
 
             actual = class_names[validation.labels]
             predicted = class_names[validation.probabilities.argmax(axis=1)]
-            scores = evaluate_predictions(actual, predicted, CLASS_ORDER)["per_class"]
+            metrics = evaluate_predictions(actual, predicted, CLASS_ORDER)
+            scores = metrics["per_class"]
             val_macro_f1 = float(
                 np.mean([scores[label]["f1-score"] for label in CNN_MONITOR_LABELS])
             )
@@ -168,6 +176,21 @@ def fit(
                     **metadata,
                     "epoch": epoch,
                     "val_macro_f1": val_macro_f1,
+                    "validation": {
+                        "loss": validation.loss,
+                        "accuracy": float(metrics["accuracy"]),
+                        "per_class": {
+                            label: {
+                                "precision": float(values["precision"]),
+                                "recall": float(values["recall"])
+                                if values["support"]
+                                else None,
+                                "f1-score": float(values["f1-score"]),
+                                "support": int(values["support"]),
+                            }
+                            for label, values in scores.items()
+                        },
+                    },
                     "model_state_dict": model.state_dict(),
                 }
                 if improved:
@@ -244,3 +267,31 @@ def _run_epoch(
         labels=torch.cat(label_batches).numpy(),
         probabilities=torch.cat(probability_batches).numpy(),
     )
+
+
+def main() -> None:
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, required=True, help="CNN training YAML")
+    args = parser.parse_args()
+    try:
+        config = load_config(args.config)
+        device = resolve_device(config["device"])
+    except (OSError, TypeError, ValueError, yaml.YAMLError) as exc:
+        parser.error(f"{args.config}: {exc}")
+
+    runs_dir = PROJECT_ROOT / config["runs_dir"]
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    run_dir = Path(mkdtemp(prefix=f"{args.config.stem}-", dir=runs_dir))
+    (run_dir / "config.yaml").write_text(
+        yaml.safe_dump(config, sort_keys=False), encoding="utf-8"
+    )
+    print(f"Training on {device} in {run_dir}", flush=True)
+    fit_from_config(
+        config, device, epochs=config["training"]["epochs"], run_dir=run_dir
+    )
+    write_run_report(run_dir, device, CNN_MONITOR_LABELS)
+    print(f"Run files saved to {run_dir}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
