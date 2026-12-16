@@ -1,7 +1,8 @@
 PYTHON ?= python
+CNN_CONFIG ?= configs/cnn_base.yaml
 export PYTHONPATH := src
 
-.PHONY: data features baseline
+.PHONY: data features baseline train
 data:
 	$(PYTHON) -m ecg.data.build_beats
 
@@ -14,3 +15,6 @@ baseline:
 	$(PYTHON) -m ecg.classical_calibration
 	$(PYTHON) -m ecg.classical_final
 	$(PYTHON) -m ecg.classical_test_calibration
+
+train:
+	$(PYTHON) -m ecg.train --config "$(CNN_CONFIG)"

@@ -10,6 +10,8 @@ from numpy.typing import NDArray
 from .split import beat_masks, record_splits
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+DATA_CONFIG_PATH = PROJECT_ROOT / "configs" / "data.yaml"
+BEAT_ARCHIVE_PATH = PROJECT_ROOT / "data" / "processed" / "beats.npz"
 
 
 @dataclass(frozen=True)
@@ -24,8 +26,8 @@ class BeatSplit:
 def load_beat_split(
     split: str,
     *,
-    config_path: Path = PROJECT_ROOT / "configs" / "data.yaml",
-    archive_path: Path = PROJECT_ROOT / "data" / "processed" / "beats.npz",
+    config_path: Path = DATA_CONFIG_PATH,
+    archive_path: Path = BEAT_ARCHIVE_PATH,
 ) -> BeatSplit:
     """Return aligned beat rows in archive order for the requested split."""
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))

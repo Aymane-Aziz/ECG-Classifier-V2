@@ -1,0 +1,26 @@
+seed: 42
+device: auto
+runs_dir: data/runs
+
+data:
+  config_path: configs/data.yaml
+  archive_path: data/processed/beats.npz
+
+model:
+  channels: [16, 32, 64]
+  kernel_size: 5
+  dropout: 0.3
+
+optimizer:
+  learning_rate: 0.001
+  weight_decay: 0.0001
+
+training:
+  batch_size: 64
+  epochs: 30
+
+early_stopping:
+  monitor: val_macro_f1
+  mode: max
+  patience: 5
+  min_delta: 0.001

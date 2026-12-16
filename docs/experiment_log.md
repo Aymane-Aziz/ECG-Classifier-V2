@@ -182,3 +182,66 @@ All 15 grid-search candidates and 18 feature-ablation rows matched exactly, as d
 Refitting the tuned models on the five grouped folds reproduced all 18 metric rows in the MLflow export, including the pooled row for each model. The replay used the existing export for comparison and read the tuned settings from the saved grid report.
 
 Ruff 0.17.7 passed lint and format checks on `src` and `tests`. `pip check` passed and pytest passed all 24 tests. In a separate copy, removing record grouping from the rolling RR average made the independence test fail on `rr_local_avg`. The test passed again after restoring the grouping. A regression test covers the clean-build fix that creates the calibration plot's output directory.
+
+## Week 3 CNN protocol
+
+- Reuse the Week 2 training and validation records. Use validation to choose the best epoch and configuration. Keep DS2 sealed until after the Week 4 freeze.
+- Compute one global mean and standard deviation from the training beats. Apply those same statistics to both training and validation beats inside the Dataset.
+- Train with unweighted cross-entropy across all five classes.
+- Use validation macro-F1 over N, S, and V for early stopping. Log validation loss and per-class results separately, including F recall and its support of 30 beats.
+
+## Week 3 Day 2 CNN hypothesis
+
+The morphology-and-wavelet HistGradientBoosting pipeline used the 34 features and winning settings from the Week 2 ablation. Fitting it on the 42,269 training beats and scoring the same 8,739 validation beats planned for the CNN gave 0.363 macro-F1 over N, S, and V. S recall was 1.9% (4/214) and V recall was 61.7% (494/801). V precision was 24.7%. [Week 2 feature ablation](../reports/baseline/feature-ablation.csv)
+
+Before training, the working prediction for the first CNN is about 0.50 validation macro-F1, 5–10% S recall, and 70–80% V recall. The CNN can learn patterns from the waveform, and V has more training examples than S. The expected gain on S is smaller because the input is a single beat window and S accounted for only 1.7% of training beats. Compare recall alongside precision and F1 for both classes.
+
+### One-batch overfit check
+
+Using seed 42, the smoke check sampled one fixed batch of 40 training beats with eight examples per class. AdamW ran for 300 steps at a learning rate of 0.003 with dropout and weight decay set to zero. On that same batch in evaluation mode, cross-entropy fell from 1.6266 to 0.0017 and the correct predictions rose from 8/40 to 40/40. Run `python smoke_overfit_batch.py` with `src` on `PYTHONPATH`. [Smoke check](../smoke_overfit_batch.py)
+
+### Gradient clearing experiment
+
+The prediction was that skipping `optimizer.zero_grad()` would make the loss fall less steadily because gradients from earlier steps would still be present. Both runs used the same batch, seed, model, and optimizer settings and started at loss 1.6266 with 8/40 correct.
+
+| Checkpoint | Clears gradients | Accumulates gradients across updates |
+| --- | ---: | ---: |
+| Training loss at step 100 | 0.0246 | 1.3183 |
+| Training loss at step 200 | 0.0037 | 1.4962 |
+| Training loss at step 300 | 0.0016 | 1.3245 |
+| Final loss in evaluation mode | 0.0017 | 1.3885 |
+| Final correct on the fixed batch | 40/40 | 16/40 |
+
+The mutation failed the one-batch overfit check. The saved smoke script clears gradients before each backward pass.
+
+## Week 3 Day 3 optimizer and seeding
+
+The CNN config uses AdamW with a learning rate of 0.001 and weight decay of 0.0001. Seed 42 initializes the Python and NumPy global random generators, PyTorch, and a dedicated generator for training batch order. The training generator advances across epochs, so a rerun repeats the sequence of shuffles.
+
+Two three-epoch CPU smoke runs used the same 257 training beats and 129 validation beats. Their losses, validation scores, and learning-rate fields matched exactly, and elapsed times varied. Different devices, PyTorch versions, or nondeterministic operations can produce different results with the same seed. [PyTorch reproducibility notes](https://docs.pytorch.org/docs/2.12/notes/randomness.html)
+
+### Checkpoints and early stopping
+
+The default run monitors validation macro-F1 over N, S, and V. Training stops after five epochs without a gain greater than 0.001 from the score that last reset patience. A new peak still updates `best.pt` even if the gain is too small to reset patience. `last.pt` records the most recent completed epoch. The model restores its best weights when training ends.
+
+A three-epoch CPU smoke run on 257 training beats and 129 validation beats recorded macro-F1 scores of 0.0000, 0.3068, and 0.3068. Both checkpoints loaded with the run config, train-only normalization, class order, and Git hash. The best checkpoint was from epoch 2 and the last from epoch 3. A scripted test stopped after epoch 4 and reproduced the epoch 2 logits exactly after loading the best checkpoint.
+
+## Week 3 Day 4 first full CNN run
+
+### Pre-run hypothesis
+
+The working prediction is about **0.50 validation macro-F1** over N, S, and V, compared with **0.363** for the morphology-and-wavelet baseline on the same split. Expect **5–10% S recall** and **70–80% V recall**. S has only 730 training examples and the CNN sees a single beat without RR features. Expect F to struggle because record 208 contributes 372 of its 384 training beats, and the fixed validation split contains only 30 F beats. Q has zero validation examples, so its recall is unavailable.
+
+Expect the last meaningful macro-F1 improvement around epoch **8–12**, with early stopping around epoch **13–17** if the next five epochs fail to improve the score that last reset patience by more than 0.001. The base config uses seed 42 and a 30-epoch cap. The run uses all 42,269 training beats and 8,739 validation beats.
+
+### Observed results
+
+The full CPU run used the base config with four compute threads. Early stopping triggered at epoch **15**, after epoch **10** last reset patience. Epoch **13** raised macro-F1 from 0.41958 to 0.42004. That set a new best by 0.00046, so it updated the checkpoint and used another epoch of patience. Reloading the best checkpoint reproduced the full validation report exactly.
+
+| Validation metric | Hypothesis | CNN at epoch 13 | Morphology and wavelet baseline |
+| --- | ---: | ---: | ---: |
+| Macro-F1 over N, S, and V | About 0.50 | 0.420 | 0.363 |
+| S recall | 5–10% | 0.0% (0/214) | 1.9% (4/214) |
+| V recall | 70–80% | 24.7% (198/801) | 61.7% (494/801) |
+
+The CNN improved macro-F1 by 0.057, driven by the increase in N F1 from 0.728 to 0.945. V precision rose from 24.7% to 43.5% and V F1 fell from 0.353 to 0.315. S and F recall were zero throughout the run. Q recall was unavailable because validation contained zero Q beats. Training loss fell from 0.286 to 0.070. Validation loss rose from 0.438 to 0.674 by the end. [Run metrics](../data/runs/cnn_base-x2hp4o_x/metrics.json) · [Epoch history](../data/runs/cnn_base-x2hp4o_x/history.csv) · [Learning curves](../data/runs/cnn_base-x2hp4o_x/learning_curves.png)
