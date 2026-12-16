@@ -195,3 +195,21 @@ Ruff 0.17.7 passed lint and format checks on `src` and `tests`. `pip check` pass
 The morphology-and-wavelet HistGradientBoosting pipeline used the 34 features and winning settings from the Week 2 ablation. Fitting it on the 42,269 training beats and scoring the same 8,739 validation beats planned for the CNN gave 0.363 macro-F1 over N, S, and V. S recall was 1.9% (4/214) and V recall was 61.7% (494/801). V precision was 24.7%. [Week 2 feature ablation](../reports/baseline/feature-ablation.csv)
 
 Before training, the working prediction for the first CNN is about 0.50 validation macro-F1, 5–10% S recall, and 70–80% V recall. The CNN can learn patterns from the waveform, and V has more training examples than S. The expected gain on S is smaller because the input is a single beat window and S accounted for only 1.7% of training beats. Compare recall alongside precision and F1 for both classes.
+
+### One-batch overfit check
+
+Using seed 42, the smoke check sampled one fixed batch of 40 training beats with eight examples per class. AdamW ran for 300 steps at a learning rate of 0.003 with dropout and weight decay set to zero. On that same batch in evaluation mode, cross-entropy fell from 1.6266 to 0.0017 and the correct predictions rose from 8/40 to 40/40. Run `python smoke_overfit_batch.py` with `src` on `PYTHONPATH`. [Smoke check](../smoke_overfit_batch.py)
+
+### Gradient clearing experiment
+
+The prediction was that skipping `optimizer.zero_grad()` would make the loss fall less steadily because gradients from earlier steps would still be present. Both runs used the same batch, seed, model, and optimizer settings and started at loss 1.6266 with 8/40 correct.
+
+| Checkpoint | Clears gradients | Accumulates gradients across updates |
+| --- | ---: | ---: |
+| Training loss at step 100 | 0.0246 | 1.3183 |
+| Training loss at step 200 | 0.0037 | 1.4962 |
+| Training loss at step 300 | 0.0016 | 1.3245 |
+| Final loss in evaluation mode | 0.0017 | 1.3885 |
+| Final correct on the fixed batch | 40/40 | 16/40 |
+
+The mutation failed the one-batch overfit check. The saved smoke script clears gradients before each backward pass.
