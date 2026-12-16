@@ -4,6 +4,19 @@ An educational machine learning project using the [MIT-BIH Arrhythmia Database](
 
 This project is not a medical device and is not intended for clinical use.
 
+## Final results
+
+The 1D CNN and the morphology-and-wavelet HistGradientBoosting baseline used the same **42,269 training beats** and **8,739 validation beats**. The CNN reached **0.420 validation macro-F1** over `N`, `S`, and `V`. Training stopped after epoch 15 and restored the best checkpoint from epoch 13.
+
+| Validation metric | Morphology and wavelet baseline | 1D CNN |
+| --- | ---: | ---: |
+| Macro-F1 over `N`, `S`, and `V` | 0.363 | **0.420** |
+| N F1 | 0.728 | 0.945 |
+| S recall | 1.9% (4/214) | 0.0% (0/214) |
+| V recall | 61.7% (494/801) | 24.7% (198/801) |
+
+The gain in macro-F1 came from class N. The CNN missed all S beats and all 30 F beats in validation. Validation contained zero Q beats, so Q recall was unavailable. [Full experiment results](docs/experiment_log.md#week-3-day-4-first-full-cnn-run)
+
 ## Baseline
 
 The classical models use 40 RR, morphology, and wavelet features. Each model was fitted on 42,269 training beats using the [frozen baseline configuration](configs/baseline-frozen.yaml).
