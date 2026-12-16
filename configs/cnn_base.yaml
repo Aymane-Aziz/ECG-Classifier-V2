@@ -1,7 +1,13 @@
+seed: 42
+
 model:
   channels: [16, 32, 64]
   kernel_size: 5
   dropout: 0.3
+
+optimizer:
+  learning_rate: 0.001
+  weight_decay: 0.0001
 
 training:
   batch_size: 64

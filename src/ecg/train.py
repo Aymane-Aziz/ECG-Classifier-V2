@@ -1,6 +1,7 @@
 """Train and evaluate the CNN on ECG beats."""
 
 import csv
+import random
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
@@ -10,11 +11,12 @@ import torch
 from numpy.typing import NDArray
 from torch import nn
 from torch.nn.functional import cross_entropy
-from torch.optim import Optimizer
+from torch.optim import AdamW, Optimizer
 from torch.utils.data import DataLoader
 
-from .data.torch_dataset import CLASS_ORDER
+from .data.torch_dataset import CLASS_ORDER, build_train_val_loaders
 from .evaluate import evaluate_predictions
+from .models.cnn1d import CNN1D
 
 CNN_MONITOR_LABELS = ("N", "S", "V")
 
@@ -46,6 +48,37 @@ def evaluate_epoch(
     """Score the split using evaluation behavior and fixed model weights."""
     model.eval()
     return _run_epoch(model, loader, device)
+
+
+def fit_from_config(
+    config: dict, device: torch.device | str, *, epochs: int, run_dir: Path
+) -> Path:
+    """Create a seeded CNN run and train it with the configured AdamW settings."""
+    seed = config["seed"]
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    shuffle_generator = torch.Generator().manual_seed(seed)
+
+    model = CNN1D(**config["model"]).to(device)
+    optimizer_config = config["optimizer"]
+    optimizer = AdamW(
+        model.parameters(),
+        lr=optimizer_config["learning_rate"],
+        weight_decay=optimizer_config["weight_decay"],
+    )
+    train_loader, validation_loader, _ = build_train_val_loaders(
+        config["training"]["batch_size"], generator=shuffle_generator
+    )
+    return fit(
+        model,
+        train_loader,
+        validation_loader,
+        optimizer,
+        device,
+        epochs=epochs,
+        run_dir=run_dir,
+    )
 
 
 def fit(

@@ -213,3 +213,9 @@ The prediction was that skipping `optimizer.zero_grad()` would make the loss fal
 | Final correct on the fixed batch | 40/40 | 16/40 |
 
 The mutation failed the one-batch overfit check. The saved smoke script clears gradients before each backward pass.
+
+## Week 3 Day 3 optimizer and seeding
+
+The CNN config uses AdamW with a learning rate of 0.001 and weight decay of 0.0001. Seed 42 initializes the Python and NumPy global random generators, PyTorch, and a dedicated generator for training batch order. The training generator advances across epochs, so a rerun repeats the sequence of shuffles.
+
+Two three-epoch CPU smoke runs used the same 257 training beats and 129 validation beats. Their losses, validation scores, and learning-rate fields matched exactly, and elapsed times varied. Different devices, PyTorch versions, or nondeterministic operations can produce different results with the same seed. [PyTorch reproducibility notes](https://docs.pytorch.org/docs/2.12/notes/randomness.html)
