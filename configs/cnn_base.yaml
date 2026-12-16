@@ -11,3 +11,9 @@ optimizer:
 
 training:
   batch_size: 64
+
+early_stopping:
+  monitor: val_macro_f1
+  mode: max
+  patience: 5
+  min_delta: 0.001

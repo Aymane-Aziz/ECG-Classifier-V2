@@ -7,8 +7,10 @@ from torch import nn
 from torch.nn.functional import cross_entropy
 from torch.utils.data import DataLoader, TensorDataset
 
+from ecg import train as training
 from ecg.data import torch_dataset
-from ecg.train import evaluate_epoch, fit, fit_from_config, train_one_epoch
+from ecg.models.cnn1d import CNN1D
+from ecg.train import EpochResult, evaluate_epoch, fit, fit_from_config, train_one_epoch
 
 
 def test_evaluate_epoch_uses_eval_without_gradients_and_weights_loss_by_batch_size():
@@ -106,3 +108,67 @@ def test_fit_from_config_repeats_metrics_with_the_same_seed(monkeypatch, tmp_pat
 
     assert len(histories[0]) == 2
     assert histories[0] == histories[1]
+
+
+def test_fit_saves_best_and_last_checkpoints_and_restores_best(monkeypatch, tmp_path):
+    waveforms = torch.linspace(-1, 1, 6 * 16).reshape(6, 1, 16)
+    targets = torch.tensor([0, 1, 2, 0, 1, 2])
+    loader = DataLoader(TensorDataset(waveforms, targets), batch_size=3)
+    config = {
+        "model": {"channels": [4], "kernel_size": 3, "dropout": 0.3},
+        "early_stopping": {"patience": 2, "min_delta": 0.001},
+    }
+    model = CNN1D(**config["model"])
+    optimizer = torch.optim.AdamW(model.parameters(), lr=0.001)
+    predictions = iter(([0] * 6, targets.tolist(), [0] * 6, [0] * 6))
+    logits_by_epoch = []
+
+    @torch.no_grad()
+    def scripted_validation(model, _loader, _device):
+        model.eval()
+        logits_by_epoch.append(model(waveforms))
+        probabilities = np.eye(5)[next(predictions)]
+        return EpochResult(
+            loss=1.0, labels=targets.numpy(), probabilities=probabilities
+        )
+
+    monkeypatch.setattr(training, "evaluate_epoch", scripted_validation)
+    monkeypatch.setattr(training, "_git_hash", lambda: "abc123")
+
+    history = fit(
+        model,
+        loader,
+        loader,
+        optimizer,
+        "cpu",
+        epochs=8,
+        run_dir=tmp_path,
+        config=config,
+        norm=(0.25, 0.5),
+    )
+
+    with history.open(encoding="utf-8", newline="") as stream:
+        assert [row["epoch"] for row in csv.DictReader(stream)] == ["1", "2", "3", "4"]
+    best = torch.load(tmp_path / "best.pt", map_location="cpu", weights_only=True)
+    last = torch.load(tmp_path / "last.pt", map_location="cpu", weights_only=True)
+    assert best["epoch"] == 2
+    assert last["epoch"] == 4
+    assert best["val_macro_f1"] == 1.0
+    for checkpoint in (best, last):
+        assert checkpoint["config"] == config
+        assert checkpoint["normalization"] == {"mean": 0.25, "std": 0.5}
+        assert checkpoint["class_order"] == ["N", "S", "V", "F", "Q"]
+        assert checkpoint["git_hash"] == "abc123"
+
+    reloaded = CNN1D(**config["model"]).eval()
+    with torch.no_grad():
+        reloaded.load_state_dict(best["model_state_dict"])
+        torch.testing.assert_close(
+            reloaded(waveforms), logits_by_epoch[1], rtol=0, atol=0
+        )
+        assert not model.training
+        torch.testing.assert_close(model(waveforms), logits_by_epoch[1], rtol=0, atol=0)
+        reloaded.load_state_dict(last["model_state_dict"])
+        torch.testing.assert_close(
+            reloaded(waveforms), logits_by_epoch[3], rtol=0, atol=0
+        )

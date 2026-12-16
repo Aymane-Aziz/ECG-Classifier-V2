@@ -219,3 +219,9 @@ The mutation failed the one-batch overfit check. The saved smoke script clears g
 The CNN config uses AdamW with a learning rate of 0.001 and weight decay of 0.0001. Seed 42 initializes the Python and NumPy global random generators, PyTorch, and a dedicated generator for training batch order. The training generator advances across epochs, so a rerun repeats the sequence of shuffles.
 
 Two three-epoch CPU smoke runs used the same 257 training beats and 129 validation beats. Their losses, validation scores, and learning-rate fields matched exactly, and elapsed times varied. Different devices, PyTorch versions, or nondeterministic operations can produce different results with the same seed. [PyTorch reproducibility notes](https://docs.pytorch.org/docs/2.12/notes/randomness.html)
+
+### Checkpoints and early stopping
+
+The default run monitors validation macro-F1 over N, S, and V. Training stops after five epochs without a gain greater than 0.001 from the score that last reset patience. A new peak still updates `best.pt` even if the gain is too small to reset patience. `last.pt` records the most recent completed epoch. The model restores its best weights when training ends.
+
+A three-epoch CPU smoke run on 257 training beats and 129 validation beats recorded macro-F1 scores of 0.0000, 0.3068, and 0.3068. Both checkpoints loaded with the run config, train-only normalization, class order, and Git hash. The best checkpoint was from epoch 2 and the last from epoch 3. A scripted test stopped after epoch 4 and reproduced the epoch 2 logits exactly after loading the best checkpoint.

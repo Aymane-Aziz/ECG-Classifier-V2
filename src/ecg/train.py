@@ -2,8 +2,10 @@
 
 import csv
 import random
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import numpy as np
@@ -14,7 +16,9 @@ from torch.nn.functional import cross_entropy
 from torch.optim import AdamW, Optimizer
 from torch.utils.data import DataLoader
 
+from .data.beat_dataset import PROJECT_ROOT
 from .data.torch_dataset import CLASS_ORDER, build_train_val_loaders
+from .early_stopping import EarlyStopping
 from .evaluate import evaluate_predictions
 from .models.cnn1d import CNN1D
 
@@ -67,7 +71,7 @@ def fit_from_config(
         lr=optimizer_config["learning_rate"],
         weight_decay=optimizer_config["weight_decay"],
     )
-    train_loader, validation_loader, _ = build_train_val_loaders(
+    train_loader, validation_loader, norm = build_train_val_loaders(
         config["training"]["batch_size"], generator=shuffle_generator
     )
     return fit(
@@ -78,6 +82,8 @@ def fit_from_config(
         device,
         epochs=epochs,
         run_dir=run_dir,
+        config=config,
+        norm=norm,
     )
 
 
@@ -90,10 +96,27 @@ def fit(
     *,
     epochs: int,
     run_dir: Path,
+    config: dict | None = None,
+    norm: tuple[float, float] | None = None,
 ) -> Path:
-    """Train the model and write each completed epoch to a new history file."""
+    """Log each epoch and checkpoint configured runs, then restore their best weights."""
     if epochs < 1:
         raise ValueError("Set epochs to at least one.")
+
+    early_stopping = None
+    if config is not None:
+        if norm is None:
+            raise ValueError(
+                "Checkpointing requires the training normalization statistics."
+            )
+        stop_options = {"patience": epochs, **config.get("early_stopping", {})}
+        early_stopping = EarlyStopping(**stop_options)
+        metadata = {
+            "config": config,
+            "normalization": {"mean": float(norm[0]), "std": float(norm[1])},
+            "class_order": list(CLASS_ORDER),
+            "git_hash": _git_hash(),
+        }
 
     run_dir.mkdir(parents=True, exist_ok=True)
     history_path = run_dir / "history.csv"
@@ -120,28 +143,68 @@ def fit(
             actual = class_names[validation.labels]
             predicted = class_names[validation.probabilities.argmax(axis=1)]
             scores = evaluate_predictions(actual, predicted, CLASS_ORDER)["per_class"]
-            macro_f1 = np.mean(
-                [scores[label]["f1-score"] for label in CNN_MONITOR_LABELS]
+            val_macro_f1 = float(
+                np.mean([scores[label]["f1-score"] for label in CNN_MONITOR_LABELS])
             )
-            history.writerow(
-                {
+            row = {
+                "epoch": epoch,
+                "train_loss": train.loss,
+                "val_loss": validation.loss,
+                "val_macro_f1": val_macro_f1,
+                **{
+                    f"val_recall_{label}": values["recall"]
+                    if values["support"]
+                    else None
+                    for label, values in scores.items()
+                },
+                "learning_rate": optimizer.param_groups[0]["lr"],
+                "epoch_seconds": perf_counter() - started,
+            }
+            if early_stopping is not None:
+                improved = early_stopping.update(
+                    epoch, {"val_macro_f1": val_macro_f1, "val_loss": validation.loss}
+                )
+                checkpoint = {
+                    **metadata,
                     "epoch": epoch,
-                    "train_loss": train.loss,
-                    "val_loss": validation.loss,
-                    "val_macro_f1": macro_f1,
-                    **{
-                        f"val_recall_{label}": values["recall"]
-                        if values["support"]
-                        else None
-                        for label, values in scores.items()
-                    },
-                    "learning_rate": optimizer.param_groups[0]["lr"],
-                    "epoch_seconds": perf_counter() - started,
+                    "val_macro_f1": val_macro_f1,
+                    "model_state_dict": model.state_dict(),
                 }
-            )
-            stream.flush()
+                if improved:
+                    _save_checkpoint(run_dir / "best.pt", checkpoint)
+                _save_checkpoint(run_dir / "last.pt", checkpoint)
 
+            history.writerow(row)
+            stream.flush()
+            if early_stopping is not None and early_stopping.should_stop:
+                break
+
+    if early_stopping is not None:
+        best = torch.load(run_dir / "best.pt", map_location=device, weights_only=True)
+        model.load_state_dict(best["model_state_dict"])
+        model.eval()
     return history_path
+
+
+def _git_hash() -> str | None:
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=PROJECT_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return None
+    return result.stdout.strip()
+
+
+def _save_checkpoint(path: Path, checkpoint: dict) -> None:
+    with TemporaryDirectory(dir=path.parent) as directory:
+        staged = Path(directory) / path.name
+        torch.save(checkpoint, staged)
+        staged.replace(path)
 
 
 def _run_epoch(
