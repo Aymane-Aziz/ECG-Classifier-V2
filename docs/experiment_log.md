@@ -225,3 +225,23 @@ Two three-epoch CPU smoke runs used the same 257 training beats and 129 validati
 The default run monitors validation macro-F1 over N, S, and V. Training stops after five epochs without a gain greater than 0.001 from the score that last reset patience. A new peak still updates `best.pt` even if the gain is too small to reset patience. `last.pt` records the most recent completed epoch. The model restores its best weights when training ends.
 
 A three-epoch CPU smoke run on 257 training beats and 129 validation beats recorded macro-F1 scores of 0.0000, 0.3068, and 0.3068. Both checkpoints loaded with the run config, train-only normalization, class order, and Git hash. The best checkpoint was from epoch 2 and the last from epoch 3. A scripted test stopped after epoch 4 and reproduced the epoch 2 logits exactly after loading the best checkpoint.
+
+## Week 3 Day 4 first full CNN run
+
+### Pre-run hypothesis
+
+The working prediction is about **0.50 validation macro-F1** over N, S, and V, compared with **0.363** for the morphology-and-wavelet baseline on the same split. Expect **5–10% S recall** and **70–80% V recall**. S has only 730 training examples and the CNN sees a single beat without RR features. Expect F to struggle because record 208 contributes 372 of its 384 training beats, and the fixed validation split contains only 30 F beats. Q has zero validation examples, so its recall is unavailable.
+
+Expect the last meaningful macro-F1 improvement around epoch **8–12**, with early stopping around epoch **13–17** if the next five epochs fail to improve the score that last reset patience by more than 0.001. The base config uses seed 42 and a 30-epoch cap. The run uses all 42,269 training beats and 8,739 validation beats.
+
+### Observed results
+
+The full CPU run used the base config with four compute threads. Early stopping triggered at epoch **15**, after epoch **10** last reset patience. Epoch **13** raised macro-F1 from 0.41958 to 0.42004. That set a new best by 0.00046, so it updated the checkpoint and used another epoch of patience. Reloading the best checkpoint reproduced the full validation report exactly.
+
+| Validation metric | Hypothesis | CNN at epoch 13 | Morphology and wavelet baseline |
+| --- | ---: | ---: | ---: |
+| Macro-F1 over N, S, and V | About 0.50 | 0.420 | 0.363 |
+| S recall | 5–10% | 0.0% (0/214) | 1.9% (4/214) |
+| V recall | 70–80% | 24.7% (198/801) | 61.7% (494/801) |
+
+The CNN improved macro-F1 by 0.057, driven by the increase in N F1 from 0.728 to 0.945. V precision rose from 24.7% to 43.5% and V F1 fell from 0.353 to 0.315. S and F recall were zero throughout the run. Q recall was unavailable because validation contained zero Q beats. Training loss fell from 0.286 to 0.070. Validation loss rose from 0.438 to 0.674 by the end. [Run metrics](../data/runs/cnn_base-x2hp4o_x/metrics.json) · [Epoch history](../data/runs/cnn_base-x2hp4o_x/history.csv) · [Learning curves](../data/runs/cnn_base-x2hp4o_x/learning_curves.png)
